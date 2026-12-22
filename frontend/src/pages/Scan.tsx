@@ -1,3 +1,304 @@
+import { useEffect, useState, type DragEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Eye, EyeOff, Info, Lightbulb, Loader2, ScanLine, Sparkles, SplitSquareHorizontal } from "lucide-react";
+import { postForm, postJSON } from "../lib/api";
+import { useModelStatus, useScan } from "../lib/hooks";
+import { useApp } from "../lib/context";
+import type { Scan } from "../lib/types";
+import { fmtDateTime, fmtMs, fmtScore } from "../lib/format";
+import { ImageStage, HeatLegend, type StageMode } from "../components/ImageStage";
+import { SourcePicker } from "../components/SourcePicker";
+import { ScoreBars } from "../components/ScoreBars";
+import { PilotChip, ReviewChip } from "../components/StatusChips";
+import { ModelSetup } from "../components/ModelSetup";
+import { useToast } from "../components/Toasts";
+
+export function nextAction(scan: Scan): { tone: "ok" | "warn"; title: string; text: string } {
+  if (scan.review_status === "needs_review")
+    return {
+      tone: "warn",
+      title: "Model is unsure — review this leaf",
+      text: "Retake the photo (one leaf, filling the frame, plain background, even daylight) or ask an expert to look at the leaf itself.",
+    };
+  if (scan.predicted_label === "Healthy")
+    return {
+      tone: "ok",
+      title: "No supported symptoms in this photo",
+      text: "None of the three supported diseases is indicated. Continue routine scouting; this photo says nothing about other leaves or other diseases.",
+    };
+  return {
+    tone: "warn",
+    title: `Inspect for ${scan.predicted_label.toLowerCase()}`,
+    text: "Inspect this leaf and neighbouring plants in person and seek expert confirmation before any treatment decision.",
+  };
+}
+
+const TIPS = [
+  "One leaf, filling most of the frame",
+  "Plain, uncluttered background",
+  "Even daylight — no harsh shadow or flash glare",
+  "Hold steady so the veins are sharp",
+];
+
 export default function ScanPage() {
-  return <div className="card card-pad">Scan screen — coming in a later phase.</div>;
+  const { scanId: routeId } = useParams();
+  const { scanId: ctxId, setScanId, plotId } = useApp();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const model = useModelStatus();
+  const id = routeId ?? ctxId ?? undefined;
+  const scan = useScan(id);
+  const [mode, setMode] = useState<StageMode>("photo");
+  const [opacity, setOpacity] = useState(0.6);
+  const [activeSample, setActiveSample] = useState<string | null>(null);
+  const [drag, setDrag] = useState(false);
+
+  useEffect(() => {
+    if (routeId && routeId !== ctxId) setScanId(routeId);
+  }, [routeId, ctxId, setScanId]);
+  useEffect(() => {
+    if (scan.isError && !routeId) setScanId(null);
+  }, [scan.isError, routeId, setScanId]);
+  useEffect(() => {
+    setMode((m) => (scan.data?.gradcam ? m : "photo"));
+  }, [scan.data?.id, scan.data?.gradcam]);
+
+  const done = (s: Scan) => {
+    qc.setQueryData(["scan", s.id], s);
+    qc.invalidateQueries({ queryKey: ["scans"] });
+    setScanId(s.id);
+    setMode("photo");
+    navigate(`/scan/${s.id}`);
+  };
+  const onError = (e: Error) => toast({ tone: "warn", title: "Photo not analysed", body: e.message });
+
+  const sampleMut = useMutation({
+    mutationFn: (sample_id: string) => postJSON<Scan>("/api/scans/sample", { sample_id, plot_id: plotId }),
+    onSuccess: done,
+    onError,
+  });
+  const uploadMut = useMutation({
+    mutationFn: ({ file, origin }: { file: File; origin: "upload" | "camera" }) => {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("plot_id", plotId);
+      fd.append("origin", origin);
+      return postForm<Scan>("/api/scans", fd);
+    },
+    onSuccess: done,
+    onError,
+  });
+  const camMut = useMutation({
+    mutationFn: (sid: string) => postJSON<Scan>(`/api/scans/${sid}/gradcam`),
+    onSuccess: (s) => {
+      qc.setQueryData(["scan", s.id], s);
+      setMode("attention");
+    },
+    onError: (e: Error) => toast({ tone: "warn", title: "Attention map unavailable", body: e.message }),
+  });
+  const revealMut = useMutation({
+    mutationFn: (sid: string) => postJSON<{ reference_label: string }>(`/api/scans/${sid}/reveal`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["scan", id] }),
+  });
+  const busy = sampleMut.isPending || uploadMut.isPending;
+
+  if (model.data && model.data.status !== "ready") return <ModelSetup status={model.data} />;
+
+  const s = scan.data;
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDrag(false);
+    const f = e.dataTransfer.files?.[0];
+    if (f) uploadMut.mutate({ file: f, origin: "upload" });
+  };
+  const showAttention = () => {
+    if (!s) return;
+    if (s.gradcam) setMode("attention");
+    else camMut.mutate(s.id);
+  };
+
+  return (
+    <div className="scan-layout">
+      <section
+        className={`card stage-card ${drag ? "drag" : ""}`}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={onDrop}
+        aria-label="Leaf photo"
+      >
+        <div className="stage-head">
+          <div className="row" style={{ minWidth: 0 }}>
+            <h2>Leaf photo</h2>
+            {s && <span className="tiny faint">{s.origin === "sample" ? "Held-out sample" : s.origin === "camera" ? "Camera" : "Upload"} · {fmtDateTime(s.created_at)}</span>}
+          </div>
+          {s && (
+            <div className="row wrap stage-tools">
+              <div className="seg" role="group" aria-label="Image view">
+                <button aria-pressed={mode === "photo"} onClick={() => setMode("photo")}>
+                  <ScanLine size={14} aria-hidden="true" /> Photo
+                </button>
+                <button aria-pressed={mode === "attention"} onClick={showAttention} disabled={camMut.isPending}>
+                  {camMut.isPending ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+                  {s.gradcam ? "Attention" : "Show model attention"}
+                </button>
+                {s.gradcam && (
+                  <button aria-pressed={mode === "split"} onClick={() => setMode("split")}>
+                    <SplitSquareHorizontal size={14} aria-hidden="true" /> Side by side
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="stage">
+          {s ? (
+            <ImageStage scan={s} mode={mode} opacity={opacity} />
+          ) : (
+            <div className="stage-empty">
+              {scan.isLoading || busy ? (
+                <Loader2 size={28} className="spin" aria-label="Analysing" />
+              ) : (
+                <>
+                  <ScanLine size={30} strokeWidth={1.5} aria-hidden="true" />
+                  <p><strong>Choose a held-out leaf</strong> from the tray below, upload a JPG or PNG, or drop a photo here.</p>
+                </>
+              )}
+            </div>
+          )}
+          {busy && s && <div className="stage-busy"><Loader2 size={26} className="spin" aria-label="Analysing" /></div>}
+        </div>
+        {s && mode !== "photo" && s.gradcam && (
+          <div className="stage-foot appear">
+            <label className="opacity-ctl">
+              <span className="tiny muted">Overlay opacity</span>
+              <input type="range" min={0} max={1} step={0.05} value={opacity}
+                onChange={(e) => setOpacity(Number(e.target.value))} aria-label="Overlay opacity" />
+              <span className="tiny num muted" style={{ width: 34 }}>{Math.round(opacity * 100)}%</span>
+            </label>
+            <HeatLegend />
+          </div>
+        )}
+        {s && mode !== "photo" && s.gradcam && (
+          <p className="cam-explain appear">
+            <Info size={14} aria-hidden="true" />
+            <span>{s.gradcam.explanation}</span>
+          </p>
+        )}
+      </section>
+
+      <aside className="card result-card" aria-label="Model result">
+        {s ? <ResultPanel scan={s} onReveal={() => revealMut.mutate(s.id)} revealing={revealMut.isPending} /> : <ResultPlaceholder />}
+      </aside>
+
+      <section className="card picker-card">
+        <SourcePicker
+          busy={busy}
+          activeSampleId={activeSample}
+          onSample={(sid) => { setActiveSample(sid); sampleMut.mutate(sid); }}
+          onFile={(file, origin) => { setActiveSample(null); uploadMut.mutate({ file, origin }); }}
+        />
+        <details className="tips">
+          <summary><Lightbulb size={14} aria-hidden="true" /> How to retake a poor photo</summary>
+          <ul>{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+        </details>
+      </section>
+    </div>
+  );
+}
+
+function ResultPlaceholder() {
+  return (
+    <div className="result-empty">
+      <h2>Model result</h2>
+      <p className="small muted">The predicted class, ranked scores, review status and next step appear here after you analyse a photo.</p>
+      <div className="skeleton" style={{ height: 22, width: "55%" }} />
+      <div className="skeleton" style={{ height: 12, width: "90%" }} />
+      <div className="skeleton" style={{ height: 12, width: "75%" }} />
+      <div className="skeleton" style={{ height: 12, width: "60%" }} />
+    </div>
+  );
+}
+
+export function ResultPanel({ scan, onReveal, revealing, compact = false }: {
+  scan: Scan; onReveal?: () => void; revealing?: boolean; compact?: boolean;
+}) {
+  const action = nextAction(scan);
+  return (
+    <div className="result appear" key={scan.id}>
+      <div className="result-top">
+        <span className="upper">Predicted class</span>
+        <div className="result-label-row">
+          <span className="result-label">{scan.predicted_label}</span>
+          <span className="result-score num" title="Top model score">{fmtScore(scan.top_score)}</span>
+        </div>
+        <div className="row wrap" style={{ gap: 6 }}>
+          <ReviewChip status={scan.review_status} threshold={scan.review_threshold} />
+          {scan.model.pilot && <PilotChip />}
+        </div>
+      </div>
+
+      <div className="result-section">
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <span className="upper">Model scores</span>
+          <span className="tiny faint">softmax outputs · review below {fmtScore(scan.review_threshold)}</span>
+        </div>
+        <ScoreBars scores={scan.scores} threshold={scan.review_threshold} compact={compact} />
+      </div>
+
+      {!compact && (
+        <div className={`notice ${action.tone}`}>
+          <ArrowRight size={16} aria-hidden="true" />
+          <div>
+            <strong>{action.title}</strong>
+            <div>{action.text}</div>
+          </div>
+        </div>
+      )}
+
+      {!compact && scan.has_reference && (
+        <div className="reference">
+          {scan.reference_label ? (
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <span className="small"><span className="faint">Reference label</span> <strong>{scan.reference_label}</strong></span>
+              <span className={`chip ${scan.reference_label === scan.predicted_label ? "ok" : "warn"}`}>
+                {scan.reference_label === scan.predicted_label ? "Matches prediction" : "Differs from prediction"}
+              </span>
+            </div>
+          ) : (
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <span className="small faint"><EyeOff size={14} aria-hidden="true" style={{ verticalAlign: -2 }} /> Reference label hidden</span>
+              <button className="btn small" onClick={onReveal} disabled={revealing}>
+                <Eye size={14} aria-hidden="true" /> Reveal reference label
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!compact && (
+        <dl className="kv result-meta">
+          <dt>Model</dt><dd><span className="mono">{scan.model.version}</span></dd>
+          <dt>Inference</dt><dd>{fmtMs(scan.inference_ms)} on CPU{scan.gradcam ? ` · Grad-CAM ${fmtMs(scan.gradcam.ms)}` : ""}</dd>
+          <dt>Scanned</dt><dd>{fmtDateTime(scan.created_at)}</dd>
+        </dl>
+      )}
+
+      {!compact && (
+        <div className="row wrap" style={{ gap: 8 }}>
+          <Link className="btn primary" to={`/compare/${scan.id}`}>
+            Compare conditions <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+
+      {!compact && (
+        <details className="limits">
+          <summary><Info size={13} aria-hidden="true" /> Scope: four tomato-leaf classes only · every photo gets scores · not a diagnosis</summary>
+          <ul>{scan.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+        </details>
+      )}
+    </div>
+  );
 }

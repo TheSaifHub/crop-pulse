@@ -2,6 +2,8 @@ from fastapi import FastAPI
 
 
 def register_routers(app: FastAPI) -> None:
-    from . import system
+    from .. import startup  # noqa: F401  (registers start-up hooks)
+    from . import model, samples, scans, system
 
-    app.include_router(system.router, prefix="/api")
+    for mod in (system, model, samples, scans):
+        app.include_router(mod.router, prefix="/api")

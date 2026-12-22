@@ -19,3 +19,5 @@ artifacts/*/features/
 Thumbs.db
 .vscode/
 .idea/
+.playwright-mcp/
+*.egg-info/
