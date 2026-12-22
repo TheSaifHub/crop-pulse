@@ -124,6 +124,7 @@ def serialize_scan(state: AppState, session: Session, scan: Scan, *, include_sna
         "gradcam": None,
         "snapshot": None,
         "limitations": LIMITATIONS,
+        "report_url": f"/api/scans/{scan.id}/report.pdf",
     }
     if scan.gradcam_file:
         out["gradcam"] = {

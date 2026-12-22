@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from .. import comparisons as cmp_svc
 from .. import scans as scan_svc
 from ..db import Comparison
+from ..report_pdf import build_pdf
 from ..deps import get_session, get_state
 from ..state import AppState
 
@@ -43,8 +44,33 @@ def save(req: SaveIn, state: AppState = Depends(get_state), session: Session = D
 
 
 @router.get("/comparisons")
-def list_comparisons(scan_id: str, session: Session = Depends(get_session)) -> dict:
-    return {"comparisons": [cmp_svc.serialize(session, c) for c in cmp_svc.for_scan(session, scan_id)]}
+def list_comparisons(scan_id: str | None = None, state: AppState = Depends(get_state),
+                     session: Session = Depends(get_session)) -> dict:
+    rows = cmp_svc.for_scan(session, scan_id) if scan_id else cmp_svc.recent(session)
+    out = []
+    for c in rows:
+        d = cmp_svc.serialize(session, c)
+        if not scan_id:
+            scan = scan_svc.get_scan(session, c.scan_id)
+            d["scan"] = scan_svc.serialize_scan(state, session, scan, include_snapshot=False) if scan else None
+        out.append(d)
+    return {"comparisons": out}
+
+
+@router.get("/comparisons/{comparison_id}/report.pdf")
+def comparison_report(comparison_id: str, download: bool = False, state: AppState = Depends(get_state),
+                      session: Session = Depends(get_session)):
+    c = session.get(Comparison, comparison_id)
+    if not c:
+        raise HTTPException(404, "Comparison not found")
+    scan = _scan(session, c.scan_id)
+    data = scan_svc.serialize_scan(state, session, scan)
+    cmp = cmp_svc.serialize(session, c)
+    pdf = build_pdf(data, state.settings.uploads_dir, cmp, c.after_recommendation)
+    disp = "attachment" if download else "inline"
+    name = f"croppulse-comparison-{c.created_at.strftime('%Y%m%d-%H%M')}-{c.id[:8]}.pdf"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'{disp}; filename="{name}"', "Cache-Control": "no-store"})
 
 
 @router.get("/comparisons/{comparison_id}")

@@ -1,7 +1,7 @@
 import { useEffect, useState, type DragEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Eye, EyeOff, Info, Lightbulb, Loader2, ScanLine, Sparkles, SplitSquareHorizontal } from "lucide-react";
+import { ArrowRight, Eye, FileDown, EyeOff, Info, Lightbulb, Loader2, ScanLine, Sparkles, SplitSquareHorizontal } from "lucide-react";
 import { postForm, postJSON } from "../lib/api";
 import { useModelStatus, useScan } from "../lib/hooks";
 import { useApp } from "../lib/context";
@@ -290,6 +290,9 @@ export function ResultPanel({ scan, onReveal, revealing, compact = false }: {
           <Link className="btn primary" to={`/compare/${scan.id}`}>
             Compare conditions <ArrowRight size={15} aria-hidden="true" />
           </Link>
+          <a className="btn" href={scan.report_url} target="_blank" rel="noreferrer" title="One-page PDF report (opens in a new tab)">
+            <FileDown size={15} aria-hidden="true" /> PDF report
+          </a>
         </div>
       )}
 

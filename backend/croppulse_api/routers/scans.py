@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -9,7 +9,10 @@ from .. import scans as scan_svc
 from .. import tray
 from ..deps import get_session, get_state
 from ..images import ImageRejected
-from ..plots import PLOT_IDS
+from ..plots import PLOT_IDS, plot_name
+from ..recommend import recommend
+from ..report_pdf import build_pdf
+from ..sensors import scan_brief
 from ..state import AppState
 
 router = APIRouter(tags=["scans"])
@@ -64,8 +67,16 @@ def scan_sample(req: SampleScanRequest, state: AppState = Depends(get_state), se
 @router.get("/scans")
 def list_scans(plot_id: str | None = None, label: str | None = None, status: str | None = None, origin: str | None = None,
                state: AppState = Depends(get_state), session: Session = Depends(get_session)) -> dict:
+    from ..comparisons import counts_by_scan
+
     rows = scan_svc.list_scans(session, plot_id=plot_id, label=label, status=status, origin=origin)
-    return {"scans": [scan_svc.serialize_scan(state, session, s) for s in rows]}
+    counts = counts_by_scan(session, [r.id for r in rows])
+    out = []
+    for r in rows:
+        d = scan_svc.serialize_scan(state, session, r)
+        d["comparison_count"] = counts.get(r.id, 0)
+        out.append(d)
+    return {"scans": out}
 
 
 def _scan_or_404(session: Session, scan_id: str):
@@ -111,6 +122,24 @@ def gradcam(scan_id: str, state: AppState = Depends(get_state), session: Session
     except scan_svc.GradcamMismatch as exc:
         raise HTTPException(409, str(exc)) from None
     return scan_svc.serialize_scan(state, session, scan)
+
+
+def _pdf_response(pdf: bytes, name: str, download: bool) -> Response:
+    disp = "attachment" if download else "inline"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'{disp}; filename="{name}"', "Cache-Control": "no-store"})
+
+
+@router.get("/scans/{scan_id}/report.pdf")
+def scan_report(scan_id: str, download: bool = False, state: AppState = Depends(get_state),
+                session: Session = Depends(get_session)):
+    scan = _scan_or_404(session, scan_id)
+    data = scan_svc.serialize_scan(state, session, scan)
+    snap = data.get("snapshot")
+    rec = recommend(scan_brief(scan), snap, plot_name(scan.plot_id))
+    pdf = build_pdf(data, state.settings.uploads_dir, None, rec)
+    stamp = scan.created_at.strftime("%Y%m%d-%H%M")
+    return _pdf_response(pdf, f"croppulse-scan-{stamp}-{scan.id[:8]}.pdf", download)
 
 
 _CAM_FILES = {"gradcam.png": "_cam.png", "crop.png": "_crop.png", "overlay.png": "_overlay.png"}

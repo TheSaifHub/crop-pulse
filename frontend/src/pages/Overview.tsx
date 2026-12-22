@@ -8,6 +8,7 @@ import type { Reading } from "../lib/types";
 import { MetricCard } from "../components/MetricCard";
 import { AlertsPanel } from "../components/AlertsPanel";
 import { ScenarioControl } from "../components/ScenarioControl";
+import { ResetSession } from "../components/ResetSession";
 import { LevelChip } from "../components/Recommendation";
 import { FreshnessChip, freshnessOf } from "../components/Freshness";
 import { SourceBadge } from "../components/StatusChips";
@@ -100,6 +101,7 @@ export default function OverviewPage() {
           <p className="tiny faint" style={{ marginTop: 10 }}>
             Greenhouse B stays under normal simulated conditions for comparison. Controls change simulated readings only — never image scores.
           </p>
+          <div className="demo-reset"><ResetSession /></div>
         </section>
       </div>
     </div>

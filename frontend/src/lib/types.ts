@@ -102,6 +102,8 @@ export type Scan = {
   gradcam: GradCam | null;
   snapshot: Snapshot | null;
   limitations: string[];
+  report_url: string;
+  comparison_count?: number;
 };
 
 export type AlertEvent = {

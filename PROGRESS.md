@@ -88,3 +88,14 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
   the saved comparison is unchanged later, and the recommendation priority rises with the sensor alert.
 - Visual check: 1366×768 compare screen shows pinned scan, side-by-side readings with deltas, countdown and updated recommendation.
 - Tests: 55 passing.
+
+### Phase 7 — history, PDF, reset (verified)
+- `GET /api/scans/{id}/report.pdf` and `/api/comparisons/{id}/report.pdf` (`?download=1` for attachment): one A4 page
+  (ReportLab, local Segoe UI/Arial TTF so ≥ ≤ ° render; Helvetica + ASCII fallback). Contains model view + Grad-CAM overlay,
+  ranked scores, review status/threshold, model version, CPU latency, local times with UTC offset, sensor source and scenario,
+  readings, rules triggered with the actual trigger readings, inspection checklist, limitations, a "SIMULATED SENSOR DATA"
+  banner, and a hand-filled in-person inspection box. Rendered with pypdfium2 and inspected visually.
+- History: scans with filters (plot, predicted class, review status, source), thumbnails, sensor context at scan time,
+  comparison counts, PDF links; saved-comparisons tab with before→after recommendation levels. Responsive card layout at 390 px.
+- Reset (Overview → "Reset simulated session…", two-step confirm; also `reset.ps1`) clears simulated readings/alerts/counters only.
+- Tests: save → restart → PDF (1 page, required strings, trigger readings), PDF without Grad-CAM, 404s. Suite: 57 passing.

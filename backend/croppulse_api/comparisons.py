@@ -72,3 +72,16 @@ def serialize(session: Session, cmp: Comparison) -> dict:
 
 def for_scan(session: Session, scan_id: str) -> list[Comparison]:
     return list(session.scalars(select(Comparison).where(Comparison.scan_id == scan_id).order_by(Comparison.created_at.desc())))
+
+
+def recent(session: Session, limit: int = 100) -> list[Comparison]:
+    return list(session.scalars(select(Comparison).order_by(Comparison.created_at.desc()).limit(limit)))
+
+
+def counts_by_scan(session: Session, scan_ids: list[str]) -> dict[str, int]:
+    from sqlalchemy import func
+
+    if not scan_ids:
+        return {}
+    q = select(Comparison.scan_id, func.count()).where(Comparison.scan_id.in_(scan_ids)).group_by(Comparison.scan_id)
+    return dict(session.execute(q).all())
