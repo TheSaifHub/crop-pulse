@@ -15,8 +15,8 @@ from .images import intake
 from .model_service import LIMITATIONS, ModelService
 from .state import AppState
 
-# Optional hook installed by the sensor module: (session, plot_id) -> Snapshot | None
-snapshot_hook: Callable[[Session, AppState, str], Snapshot | None] | None = None
+# Hook installed by the sensor module at start-up: (state, session, plot_id) -> Snapshot
+snapshot_hook: Callable[[AppState, Session, str], Snapshot | None] | None = None
 
 
 class ModelUnavailable(Exception):
@@ -35,7 +35,7 @@ def create_scan(state: AppState, session: Session, data: bytes, *, plot_id: str,
     # The predictor receives pixels only: no filename, no label, no sample id.
     pred = svc.predictor.predict(stored.image)
     loaded = svc.predictor.loaded
-    snap = snapshot_hook(session, state, plot_id) if snapshot_hook else None
+    snap = snapshot_hook(state, session, plot_id) if snapshot_hook else None
     scan = Scan(
         id=scan_id,
         plot_id=plot_id,

@@ -1,0 +1,74 @@
+"""'Same leaf, different conditions': one pinned scan, two timestamped snapshots.
+
+The scan's image scores are read, never recomputed or adjusted. The 'before'
+snapshot is the one frozen when the scan was made; the 'after' snapshot is frozen
+when the comparison is saved. Both recommendations are stored as computed then.
+"""
+from __future__ import annotations
+
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .db import Comparison, Scan, Snapshot, utcnow
+from .plots import plot_name
+from .recommend import recommend
+from .sensors import scan_brief, sensor_state, take_snapshot
+from .state import AppState
+
+
+class CompareError(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status, self.message = status, message
+
+
+def _snap_view(snap: Snapshot) -> dict:
+    return {"id": snap.id, "taken_at": snap.taken_at.isoformat(), **snap.payload}
+
+
+def live_view(state: AppState, session: Session, scan: Scan) -> dict:
+    if not scan.snapshot_id:
+        raise CompareError(409, "This scan has no sensor snapshot to compare against.")
+    before = session.get(Snapshot, scan.snapshot_id)
+    current = sensor_state(state, session, scan.plot_id)
+    sb = scan_brief(scan)
+    name = plot_name(scan.plot_id)
+    return {
+        "scan_id": scan.id,
+        "before": {**_snap_view(before), "recommendation": recommend(sb, before.payload, name)},
+        "current": {**current, "taken_at": utcnow().isoformat(), "recommendation": recommend(sb, current, name)},
+    }
+
+
+def save(state: AppState, session: Session, scan: Scan) -> Comparison:
+    if not scan.snapshot_id:
+        raise CompareError(409, "This scan has no sensor snapshot to compare against.")
+    before = session.get(Snapshot, scan.snapshot_id)
+    after = take_snapshot(state, session, scan.plot_id)
+    sb = scan_brief(scan)
+    name = plot_name(scan.plot_id)
+    cmp = Comparison(id=str(uuid.uuid4()), scan_id=scan.id, before_snapshot_id=before.id, after_snapshot_id=after.id,
+                     before_recommendation=recommend(sb, before.payload, name),
+                     after_recommendation=recommend(sb, after.payload, name))
+    session.add(cmp)
+    session.commit()
+    return cmp
+
+
+def serialize(session: Session, cmp: Comparison) -> dict:
+    before = session.get(Snapshot, cmp.before_snapshot_id)
+    after = session.get(Snapshot, cmp.after_snapshot_id)
+    return {
+        "id": cmp.id,
+        "created_at": cmp.created_at.isoformat(),
+        "scan_id": cmp.scan_id,
+        "before": {**_snap_view(before), "recommendation": cmp.before_recommendation},
+        "after": {**_snap_view(after), "recommendation": cmp.after_recommendation},
+        "report_url": f"/api/comparisons/{cmp.id}/report.pdf",
+    }
+
+
+def for_scan(session: Session, scan_id: str) -> list[Comparison]:
+    return list(session.scalars(select(Comparison).where(Comparison.scan_id == scan_id).order_by(Comparison.created_at.desc())))

@@ -9,6 +9,7 @@ import "./styles.css";
 import App from "./App";
 import { AppProvider } from "./lib/context";
 import { ToastProvider } from "./components/Toasts";
+import { LiveProvider } from "./lib/live";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 1500 } },
@@ -20,7 +21,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <BrowserRouter>
         <AppProvider>
           <ToastProvider>
-            <App />
+            <LiveProvider>
+              <App />
+            </LiveProvider>
           </ToastProvider>
         </AppProvider>
       </BrowserRouter>

@@ -9,8 +9,8 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
 | 2 | Vertical slice: MobileNetV3-Small quick training, checkpoint loader, scan API, Leaf scan screen | ✅ Done |
 | 3 | Baseline CNN, evaluation, review threshold, latency, Model evaluation screen | ✅ Done |
 | 4 | Grad-CAM service and overlay UI | ✅ Done (built with the slice) |
-| 5 | Telemetry ingest, simulator, rules, live stream, Overview, alerts | ⏳ |
-| 6 | Compare conditions, snapshots, recommendations | ⏳ |
+| 5 | Telemetry ingest, simulator, rules, live stream, Overview, alerts | ✅ Done |
+| 6 | Compare conditions, snapshots, recommendations | ✅ Done |
 | 7 | History, PDF export, reset | ⏳ |
 | 8 | check.ps1, Playwright e2e, offline rehearsal, visual QA | ⏳ |
 | 9 | Docs: README, architecture, model card, results, DEMO.md; research extras | ⏳ |
@@ -66,3 +66,25 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
   review trade-off in plain language, training curves, notes and citations. Palette validated with the dataviz validator
   (served model #2E7D4F, CNN #7A5BB5: all checks pass).
 - Tests: 37 passing.
+
+### Phase 5 — live monitoring (verified)
+- `POST /api/telemetry` (Pydantic-validated: plot, device, event id, tz-aware timestamp ≤5 min ahead, °C/%/% ranges,
+  nulls allowed but never zero-filled), duplicate protection on (device_id, event_id) → 200 `duplicate`,
+  reserved `sim-` device ids, device↔plot/source binding (streams isolated by `source`).
+- Rules engine is pure and unit-tested: 3 consecutive ≥85% RH (or ≤25% soil) raise exactly one alert; no repeats while active;
+  3 consecutive normal readings resolve; interruptions reset counts; missing values change nothing. Acknowledge ≠ resolve.
+- Deterministic simulator owned by one backend task (2 s), scenarios normal / high humidity / low soil moisture / disconnected;
+  high-humidity readings 87.6 → 89.4 → 90.8 show 1/3, 2/3, then one alert. Greenhouse B stays normal. Stale after 10 s (configurable).
+- SSE stream (`/api/stream`) with thread-safe hub (fixed: publishing from worker threads must use `call_soon_threadsafe`);
+  polling fallback; in-app toasts for alerts. `scripts/send_reading.py` exercises the device path; `reset.ps1` / `croppulse_api.reset`.
+- Overview: plot hero (source badge, freshness, scenario, Scan a leaf), three trend cards with illustrative threshold lines
+  and consecutive-reading dots, alerts with trigger values + acknowledge, inspection queue, demo controls.
+
+### Phase 6 — compare conditions (verified)
+- Scan stores an immutable sensor snapshot; `/api/compare/live` shows it beside current readings with both recommendations;
+  `POST /api/comparisons` freezes a second timestamped snapshot. Recommendations use both evidence sources but never change scores;
+  no treatment/pesticide/irrigation instructions (tested for banned words).
+- Test proves: scores, review status, heatmap bytes and the original snapshot are identical after high-humidity → normal cycles,
+  the saved comparison is unchanged later, and the recommendation priority rises with the sensor alert.
+- Visual check: 1366×768 compare screen shows pinned scan, side-by-side readings with deltas, countdown and updated recommendation.
+- Tests: 55 passing.

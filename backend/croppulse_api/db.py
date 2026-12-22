@@ -126,7 +126,8 @@ class SimPlot(Base):
     __tablename__ = "sim_plots"
     plot_id: Mapped[str] = mapped_column(String(32), primary_key=True)
     scenario: Mapped[str] = mapped_column(String(32), default="normal")
-    step: Mapped[int] = mapped_column(Integer, default=0)
+    step: Mapped[int] = mapped_column(Integer, default=0)  # monotonic per session (event ids)
+    scenario_step: Mapped[int] = mapped_column(Integer, default=0)  # readings since the scenario changed
     session: Mapped[int] = mapped_column(Integer, default=1)
     scenario_changed_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 

@@ -1,6 +1,11 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Activity, BarChart3, History, ScanLine, SplitSquareHorizontal } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Activity, BarChart3, Bell, History, ScanLine, SplitSquareHorizontal } from "lucide-react";
 import { BrandMark } from "./BrandMark";
+import { useApp } from "../lib/context";
+import { usePlots } from "../lib/live";
+import { useModelStatus } from "../lib/hooks";
+import { FreshnessChip } from "./Freshness";
+import { PilotChip, SourceBadge } from "./StatusChips";
 
 export const NAV = [
   { to: "/", label: "Overview", icon: Activity, title: "Plot overview" },
@@ -17,8 +22,15 @@ function titleFor(path: string) {
 
 export function Shell() {
   const { pathname } = useLocation();
+  const { plotId, setPlotId } = useApp();
+  const plots = usePlots();
+  const model = useModelStatus();
+  const plot = plots.data?.plots.find((p) => p.id === plotId);
+  const alertCount = plots.data?.plots.reduce((n, p) => n + p.active_alerts.length, 0) ?? 0;
+
   return (
     <div className="shell">
+      <a href="#main" className="skip-link">Skip to content</a>
       <aside className="sidebar" aria-label="Main navigation">
         <div className="brand">
           <BrandMark />
@@ -32,9 +44,22 @@ export function Shell() {
             <NavLink key={to} to={to} end={to === "/"}>
               <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
               {label}
+              {to === "/" && alertCount > 0 && <span className="count" aria-label={`${alertCount} active alerts`}>{alertCount}</span>}
             </NavLink>
           ))}
         </nav>
+        <div className="sidebar-foot">
+          <span className="upper">Crop model</span>
+          {model.data?.status === "ready" ? (
+            <>
+              <span className="small" style={{ fontWeight: 600 }}>{model.data.display_name}</span>
+              <span className="row wrap" style={{ gap: 6 }}>{model.data.pilot && <PilotChip />}</span>
+            </>
+          ) : (
+            <span className="chip warn">Model setup required</span>
+          )}
+          <span className="tiny faint">Screening aid · not a diagnosis</span>
+        </div>
       </aside>
       <div className="main">
         <header className="topbar">
@@ -42,8 +67,26 @@ export function Shell() {
             <span className="eyebrow">CropPulse</span>
             <h1>{titleFor(pathname)}</h1>
           </div>
+          <div className="topbar-right">
+            {plots.data && (
+              <div className="seg" role="group" aria-label="Plot">
+                {plots.data.plots.map((p) => (
+                  <button key={p.id} aria-pressed={p.id === plotId} onClick={() => setPlotId(p.id)}>
+                    {p.name}
+                    {p.active_alerts.length > 0 && <span className="seg-dot" aria-label="has active alert" />}
+                  </button>
+                ))}
+              </div>
+            )}
+            {plots.data && <SourceBadge source={plots.data.source} />}
+            {plots.data && <span className="hide-sm"><FreshnessChip ts={plot?.latest?.ts} staleAfter={plots.data.stale_after_s} /></span>}
+            <Link to="/" className={`bell ${alertCount ? "on" : ""}`} aria-label={`${alertCount} active alerts`}>
+              <Bell size={17} aria-hidden="true" />
+              {alertCount > 0 && <span className="bell-count num">{alertCount}</span>}
+            </Link>
+          </div>
         </header>
-        <main className="content" id="main">
+        <main className="content" id="main" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
@@ -52,6 +95,7 @@ export function Shell() {
           <NavLink key={to} to={to} end={to === "/"}>
             <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
             {label}
+            {to === "/" && alertCount > 0 && <span className="badge">{alertCount}</span>}
           </NavLink>
         ))}
       </nav>
