@@ -292,7 +292,7 @@ button, input, select { font: inherit; color: inherit; }
 .setup-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--amber-soft); color: var(--amber-ink); flex: none; }
 
 @media (max-width: 1100px) {
-  .scan-layout { grid-template-columns: 1fr; grid-template-areas: "stage" "result" "picker"; }
+  .scan-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "result" "picker"; }
   .result-card { position: static; }
 }
 @media (max-width: 860px) {
@@ -336,8 +336,8 @@ button, input, select { font: inherit; color: inherit; }
 .cover-bar .acc { background: var(--green); border-radius: 5px 0 0 5px; }
 .cover-bar .def { background: repeating-linear-gradient(135deg, #e9c77f 0 4px, #f6e3b8 4px 8px); border-radius: 0 5px 5px 0; }
 .notes p { color: var(--ink-2); }
-@media (max-width: 1100px) { .eval-grid, .tradeoff { grid-template-columns: 1fr; } }
-@media (max-width: 860px) { .cm { grid-template-columns: 70px repeat(4, minmax(0, 1fr)); } .cm-cell { min-height: 44px; } .cm-v { font-size: 14px; } }
+@media (max-width: 1100px) { .eval-grid, .tradeoff { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .cm { grid-template-columns: 62px repeat(4, minmax(0, 1fr)); } .cm-col { overflow-wrap: anywhere; font-size: 10.5px; } .card-head { flex-wrap: wrap; } .cm-cell { min-height: 44px; } .cm-v { font-size: 14px; } }
 
 /* ---------- Top bar extras ---------- */
 .skip-link { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 8px; }
@@ -499,3 +499,8 @@ button, input, select { font: inherit; color: inherit; }
   .plot-hero { padding: 12px 14px; }
   .plot-hero-main .row.wrap { gap: 6px !important; }
 }
+.kv { grid-template-columns: auto minmax(0, 1fr); }
+.kv dd { min-width: 0; overflow-wrap: anywhere; }
+.mono { overflow-wrap: anywhere; }
+.table-wrap > .table { min-width: 860px; }
+@media (max-width: 860px) { .table-wrap > .table { min-width: 760px; } }

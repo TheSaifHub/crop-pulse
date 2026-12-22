@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, FileDown, ImageOff, SplitSquareHorizontal } from "lucide-react";
@@ -14,13 +14,14 @@ type Side = Snapshot & { recommendation: Recommendation };
 type SavedComparison = { id: string; created_at: string; scan_id: string; before: Side; after: Side; report_url: string; scan: Scan | null };
 
 function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  const id = useId();
   return (
-    <label className="filter">
-      <span className="upper">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
+    <div className="filter">
+      <label className="upper" htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value as T)}>
         {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>
-    </label>
+    </div>
   );
 }
 

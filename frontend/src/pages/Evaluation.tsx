@@ -300,6 +300,7 @@ function HistoryChart({ r, archs }: { r: EvalResults; archs: string[] }) {
     });
   }, [r, archs]);
   return (
+    <>
     <div style={{ height: 220 }} role="img" aria-label="Line chart of validation macro F1 by epoch for each model">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
@@ -312,8 +313,9 @@ function HistoryChart({ r, archs }: { r: EvalResults; archs: string[] }) {
           {archs.map((a) => <Line key={a} dataKey={a} stroke={SERIES[a]} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />)}
         </LineChart>
       </ResponsiveContainer>
-      <p className="tiny faint">The selected checkpoint is the epoch with the highest validation macro F1 (MobileNet head epochs are fast because features are cached).</p>
     </div>
+    <p className="tiny faint" style={{ marginTop: 8 }}>The selected checkpoint is the epoch with the highest validation macro F1 (MobileNet head epochs are fast because features are cached).</p>
+    </>
   );
 }
 

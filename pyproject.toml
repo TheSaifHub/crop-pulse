@@ -14,7 +14,7 @@ include = ["croppulse_ml*", "croppulse_api*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --allow-hosts=127.0.0.1,::1,localhost"
 markers = [
   "real_model: needs a trained checkpoint from prepare.ps1 (skipped otherwise)",
   "network: needs internet access (skipped by default)",

@@ -99,3 +99,17 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
   comparison counts, PDF links; saved-comparisons tab with before→after recommendation levels. Responsive card layout at 390 px.
 - Reset (Overview → "Reset simulated session…", two-step confirm; also `reset.ps1`) clears simulated readings/alerts/counters only.
 - Tests: save → restart → PDF (1 page, required strings, trigger readings), PDF without Grad-CAM, 404s. Suite: 57 passing.
+
+### Phase 8 — verification (verified)
+- `check.ps1` → `python -m croppulse_api.check`: Python/torch, disk, RAM, checkpoint loads with `weights_only`, label order,
+  review threshold, demo-tray inference (8/8, 2 flagged), **stored pilot predictions reproduce (max |Δ| 4.5e-7)**, Grad-CAM
+  alignment, metrics belong to the served run, no external assets in the UI build, and the full demo path in-process
+  (scan → Grad-CAM → 3 readings → 1 alert → comparison → PDF, scores unchanged) — all with outbound sockets blocked.
+- pytest now runs with `--allow-hosts=127.0.0.1,::1,localhost` (pytest-socket): any internet access fails the suite.
+  `tests/test_offline.py` proves the guard and runs the preflight against fixture and real models.
+- Playwright (`frontend/playwright.config.ts`, `tests/demo.spec.ts`): starts the real server on a scratch data folder,
+  aborts and fails on any non-local request, 6 demo-path tests × 3 viewports (1366×768, 1440×900, 390×844) = 18 passing.
+  Screenshots → `docs/screenshots/`.
+- Layout bugs found by e2e/inspection and fixed: mobile grid tracks using `1fr` instead of `minmax(0,1fr)` (scan, evaluation),
+  unbreakable model-version strings, select-inside-label giving filters a polluted accessible name, duplicate "Plot" label,
+  chart footnote overflowing a fixed-height box, squeezed comparison table.

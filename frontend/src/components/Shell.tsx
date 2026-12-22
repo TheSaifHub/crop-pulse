@@ -69,7 +69,7 @@ export function Shell() {
           </div>
           <div className="topbar-right">
             {plots.data && (
-              <div className="seg" role="group" aria-label="Plot">
+              <div className="seg" role="group" aria-label="Active plot">
                 {plots.data.plots.map((p) => (
                   <button key={p.id} aria-pressed={p.id === plotId} onClick={() => setPlotId(p.id)}>
                     {p.name}
