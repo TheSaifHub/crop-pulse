@@ -1,0 +1,10 @@
+{
+  "mobilenet_v3_small": {
+    "val_macro_f1": 0.9194444444444444,
+    "train_time_s": 21.0
+  },
+  "simple_cnn": {
+    "val_macro_f1": 0.8904493686158544,
+    "train_time_s": 213.8
+  }
+}

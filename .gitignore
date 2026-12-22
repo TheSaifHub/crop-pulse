@@ -9,7 +9,7 @@ frontend/test-results/
 frontend/playwright-report/
 
 # Generated data (large, reproducible via prepare.ps1)
-data/
+/data/
 artifacts/*/data/cache/
 artifacts/*/models/*.pt
 artifacts/*/features/
@@ -21,3 +21,4 @@ Thumbs.db
 .idea/
 .playwright-mcp/
 *.egg-info/
+artifacts/*/train_log.txt

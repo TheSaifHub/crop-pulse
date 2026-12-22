@@ -1,0 +1,74 @@
+[
+  {
+    "sample_id": "tray-2381603fbb",
+    "file": "tray-2381603fbb.jpg",
+    "source_label": "Tomato___Early_blight",
+    "display_label": "Early blight",
+    "leaf_group": "Tomato___Early_blight:::238.0",
+    "manifest_sample_id": "pv-00da7074febd",
+    "sha256": "2381603fbb34bc3591a404c76594755aabb04daf23adc8c7d8b4aad2787b025d"
+  },
+  {
+    "sample_id": "tray-961e99d580",
+    "file": "tray-961e99d580.jpg",
+    "source_label": "Tomato___Early_blight",
+    "display_label": "Early blight",
+    "leaf_group": "Tomato___Early_blight:::134.0",
+    "manifest_sample_id": "pv-266745b4ba16",
+    "sha256": "961e99d580607f5f4a53a5e98d6066805dba97efcf1f33807ab4b16cee6db1be"
+  },
+  {
+    "sample_id": "tray-73542fbe93",
+    "file": "tray-73542fbe93.jpg",
+    "source_label": "Tomato___Late_blight",
+    "display_label": "Late blight",
+    "leaf_group": "Tomato___Late_blight:::184.0",
+    "manifest_sample_id": "pv-14308b5d49de",
+    "sha256": "73542fbe93ab463c1ea9a4818aca0f29846ec034fcfdfc7e5c3cadd37ea10103"
+  },
+  {
+    "sample_id": "tray-23aad28d5c",
+    "file": "tray-23aad28d5c.jpg",
+    "source_label": "Tomato___Late_blight",
+    "display_label": "Late blight",
+    "leaf_group": "Tomato___Late_blight:::64.0",
+    "manifest_sample_id": "pv-ad683a99a574",
+    "sha256": "23aad28d5c99c3985aea59803cf8fb01e0cad662593725a3728ce16c55524c84"
+  },
+  {
+    "sample_id": "tray-cf319097b4",
+    "file": "tray-cf319097b4.jpg",
+    "source_label": "Tomato___Leaf_Mold",
+    "display_label": "Leaf mold",
+    "leaf_group": "Tomato___Leaf_Mold:::156.0",
+    "manifest_sample_id": "pv-26566ebbcee2",
+    "sha256": "cf319097b48b99e4ca58e88609c6ff4b42a832f55d5b6a4afec83c63b777ab13"
+  },
+  {
+    "sample_id": "tray-caa8961728",
+    "file": "tray-caa8961728.jpg",
+    "source_label": "Tomato___Leaf_Mold",
+    "display_label": "Leaf mold",
+    "leaf_group": "Tomato___Leaf_Mold:::193.0",
+    "manifest_sample_id": "pv-7930e5ac742e",
+    "sha256": "caa89617280259f060ed44c10cfd84c445ef8d259354d54f38ec0942e39eb43a"
+  },
+  {
+    "sample_id": "tray-ad5045aa05",
+    "file": "tray-ad5045aa05.jpg",
+    "source_label": "Tomato___healthy",
+    "display_label": "Healthy",
+    "leaf_group": "Tomato___healthy:::143.0",
+    "manifest_sample_id": "pv-e1e00eceecf9",
+    "sha256": "ad5045aa05d8f16122e8c3916d8c19ce2b51baf147afb6d1866565d1a88c9d53"
+  },
+  {
+    "sample_id": "tray-f6c790e0bb",
+    "file": "tray-f6c790e0bb.jpg",
+    "source_label": "Tomato___healthy",
+    "display_label": "Healthy",
+    "leaf_group": "Tomato___healthy:::96.0",
+    "manifest_sample_id": "pv-711d4c78e810",
+    "sha256": "f6c790e0bb5460775481798461e9a5cdcc0390de0a3d5927c0d80bbd08ffb2b1"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "architecture": "mobilenet_v3_small",
+  "checkpoint": "mobilenet_v3_small.pt",
+  "run_id": "20261222T170624Z-abcea2",
+  "reason": "highest validation macro F1 (ties: fewer parameters); test data not used",
+  "validation_macro_f1": {
+    "mobilenet_v3_small": 0.9194444444444444,
+    "simple_cnn": 0.8904493686158544
+  },
+  "selected_at": "2026-12-22T17:06:24.651127+00:00"
+}

@@ -67,13 +67,26 @@ def rss_mb() -> float:
     return psutil.Process().memory_info().rss / 1e6
 
 
+def cpu_name() -> str:
+    if sys.platform == "win32":
+        try:
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as k:
+                return str(winreg.QueryValueEx(k, "ProcessorNameString")[0]).strip()
+        except OSError:
+            pass
+    return platform.processor() or platform.machine()
+
+
 def hardware_info() -> dict:
     return {
-        "cpu": platform.processor() or platform.machine(),
+        "cpu": cpu_name(),
         "cpu_physical_cores": psutil.cpu_count(logical=False),
         "cpu_logical_cores": psutil.cpu_count(logical=True),
         "ram_gb": round(psutil.virtual_memory().total / 1e9, 1),
-        "os": f"{platform.system()} {platform.release()}",
+        "os": ("Windows 11" if platform.system() == "Windows" and int(platform.version().split(".")[-1]) >= 22000
+               else f"{platform.system()} {platform.release()}"),
         "python": platform.python_version(),
         "torch": str(torch.__version__),
         "torch_threads": torch.get_num_threads(),
@@ -158,12 +171,14 @@ def train_mobilenet_frozen(train_ds, val_ds, budget, history, cache_dir: Path, f
     if cache_hit:
         cached = torch.load(cache_file, weights_only=True)
         ftr, ytr, fv, yv = cached["ftr"], cached["ytr"], cached["fv"], cached["yv"]
-        log(f"reusing cached features {cache_file.name}")
+        cold_extraction_s = float(cached.get("extraction_s", 0.0))
+        log(f"reusing cached features {cache_file.name} (first extraction took {cold_extraction_s:.1f}s)")
     else:
         ftr, ytr = extract_features(model, train_ds, train_transform(), views)
         fv, yv = extract_features(model, val_ds, None, 1)
+        cold_extraction_s = time.time() - t0
         cache_dir.mkdir(parents=True, exist_ok=True)
-        torch.save({"ftr": ftr, "ytr": ytr, "fv": fv, "yv": yv}, cache_file)
+        torch.save({"ftr": ftr, "ytr": ytr, "fv": fv, "yv": yv, "extraction_s": cold_extraction_s}, cache_file)
     feature_s = time.time() - t0
     log(f"features: train {tuple(ftr.shape)} ({views} augmented views), val {tuple(fv.shape)} in {feature_s:.1f}s")
 
@@ -204,7 +219,8 @@ def train_mobilenet_frozen(train_ds, val_ds, budget, history, cache_dir: Path, f
     head.load_state_dict(best[1])
     model.eval()
     return model, best[2], {"feature_extraction_s": round(feature_s, 1), "feature_cache": cache_file.name,
-                            "feature_cache_hit": cache_hit}
+                            "feature_cache_hit": cache_hit,
+                            "cold_feature_extraction_s": round(cold_extraction_s, 1)}
 
 
 def train_mobilenet_finetune(train_ds, xv, yv, budget, history):
@@ -304,6 +320,9 @@ def train_one(arch: str, profile: str, finetune: bool) -> dict:
         "best_epoch": best_epoch,
         "epochs_run": len(history),
         "train_time_s": round(train_s, 1),
+        # Cold-start equivalent: adds the original feature-extraction time when cached features were reused.
+        "cold_train_time_s": round(train_s - extra.get("feature_extraction_s", 0.0) + extra.get("cold_feature_extraction_s", 0.0), 1)
+        if extra else round(train_s, 1),
         "train_time_note": "wall-clock training time including any feature extraction; cached features reduce later runs",
         "data_load_s": round(t0 - t_load, 1),
         "parameters": count_parameters(model),

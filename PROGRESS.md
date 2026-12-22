@@ -7,7 +7,7 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
 | 0 | Scaffold, Python 3.11 venv (CPU PyTorch), Vite + React shell, FastAPI serving SPA, setup/demo scripts | ✅ Done |
 | 1 | Data pipeline: pinned revisions, leaf-group splits, selective download, manifest, audit, demo tray | ✅ Done |
 | 2 | Vertical slice: MobileNetV3-Small quick training, checkpoint loader, scan API, Leaf scan screen | ✅ Done |
-| 3 | Baseline CNN, evaluation, review threshold, latency, Model evaluation screen | ⏳ |
+| 3 | Baseline CNN, evaluation, review threshold, latency, Model evaluation screen | ✅ Done |
 | 4 | Grad-CAM service and overlay UI | ✅ Done (built with the slice) |
 | 5 | Telemetry ingest, simulator, rules, live stream, Overview, alerts | ⏳ |
 | 6 | Compare conditions, snapshots, recommendations | ⏳ |
@@ -51,3 +51,18 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
 - Tests: 29 passing (scan intake/rejections, rename invariance, EXIF, metadata stripping, setup-required, incompatible checkpoint,
   restart persistence, Grad-CAM alignment through EXIF rotation + crop, flat map, hook cleanup, endpoint idempotence).
 - Visual check (Playwright, 1366×768): Leaf scan + attention overlay render correctly; stage height made viewport-aware.
+
+### Phase 3 — evaluation (verified)
+- `croppulse_ml.evaluate`: both locked models on the same 208 pilot-test images (official test untouched in quick);
+  metrics, per-class, confusion matrix, selective (Needs-review) summary at the validation-fixed threshold,
+  serving-path consistency check (max |Δ| 1.2e-7), CPU latency (batch 1, 20 warm-up + 200 timed, median/p95) and Grad-CAM latency.
+- Pilot results (quick): MobileNetV3-Small acc 0.942 / macro F1 0.942; compact CNN acc 0.861 / macro F1 0.856.
+  Review: both accept 82.7%; accepted-case error 1.2% (MobileNet) vs 5.2% (CNN).
+  Latency varies with laptop power state (MobileNet median 31–52 ms across runs; CNN 16–21 ms) — final numbers come from the clean Phase 8 run.
+- Pipeline (`prepare.ps1` → `croppulse_ml.pipeline`) is resumable: reuses downloads, feature cache, fingerprint-matched checkpoints and fresh evaluations.
+  Cold-start training time is recorded even when cached features are reused.
+- Results sheet `docs/results-quick.md` is generated from JSON (`croppulse_ml.report`).
+- Model evaluation screen: comparison table, interactive confusion matrix → actual example images, per-class F1 chart,
+  review trade-off in plain language, training curves, notes and citations. Palette validated with the dataviz validator
+  (served model #2E7D4F, CNN #7A5BB5: all checks pass).
+- Tests: 37 passing.

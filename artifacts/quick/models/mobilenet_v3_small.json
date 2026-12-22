@@ -1,0 +1,149 @@
+{
+  "format_version": 1,
+  "labels": [
+    "Tomato___healthy",
+    "Tomato___Early_blight",
+    "Tomato___Late_blight",
+    "Tomato___Leaf_Mold"
+  ],
+  "gradcam_layer": "features.12",
+  "torch_version": "2.5.1+cpu",
+  "run_id": "20261222T170624Z-abcea2",
+  "architecture": "mobilenet_v3_small",
+  "profile": "quick",
+  "pilot": true,
+  "seed": 42,
+  "dataset_fingerprint": "01166f2a5515a8fac15c77d2120af357ff59ba008f3b22f3f3fc621f83d9ea8e",
+  "transform": {
+    "input_size": 224,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "crop": "center_square",
+    "resample": "bilinear"
+  },
+  "train_augmentation": "center square -> RandomResizedCrop(0.75-1.0) -> flips -> rotation 15 deg -> ColorJitter",
+  "training_mode": "ImageNet init; frozen backbone (BatchNorm eval); new head trained on cached features",
+  "finetune_last_block": false,
+  "hyperparameters": {
+    "epochs": 80,
+    "patience": 20,
+    "batch_size": 64,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "augmented_views": 10
+  },
+  "best_epoch": 18,
+  "epochs_run": 38,
+  "train_time_s": 21.0,
+  "train_time_note": "wall-clock training time including any feature extraction; cached features reduce later runs",
+  "data_load_s": 0.5,
+  "parameters": 1521956,
+  "trainable_parameters": null,
+  "counts": {
+    "train": 401,
+    "val": 109
+  },
+  "validation": {
+    "n": 109,
+    "accuracy": 0.9174311926605505,
+    "macro_precision": 0.9224759615384616,
+    "macro_recall": 0.9196428571428572,
+    "macro_f1": 0.9194444444444444,
+    "per_class": [
+      {
+        "label": "Healthy",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 25
+      },
+      {
+        "label": "Early blight",
+        "precision": 0.9615384615384616,
+        "recall": 0.8928571428571429,
+        "f1": 0.9259259259259259,
+        "support": 28
+      },
+      {
+        "label": "Late blight",
+        "precision": 0.8846153846153846,
+        "recall": 0.8214285714285714,
+        "f1": 0.8518518518518519,
+        "support": 28
+      },
+      {
+        "label": "Leaf mold",
+        "precision": 0.84375,
+        "recall": 0.9642857142857143,
+        "f1": 0.9,
+        "support": 28
+      }
+    ],
+    "confusion_matrix": [
+      [
+        25,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        25,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        23,
+        5
+      ],
+      [
+        0,
+        1,
+        0,
+        27
+      ]
+    ],
+    "confusion_axes": {
+      "rows": "reference label",
+      "cols": "predicted label",
+      "labels": [
+        "Healthy",
+        "Early blight",
+        "Late blight",
+        "Leaf mold"
+      ]
+    }
+  },
+  "review": {
+    "threshold": 0.9855479001998901,
+    "min_coverage": 0.8,
+    "val_coverage": 0.8623853211009175,
+    "val_accepted_error": 0.03191489361702127,
+    "val_overall_error": 0.08256880733944949,
+    "n_val": 109,
+    "rule": "Threshold on the top softmax score chosen on validation data only: lowest error among accepted images while accepting at least 80% of validation images; ties broken toward higher coverage. This is a project design choice, not a clinical standard."
+  },
+  "hardware": {
+    "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "cpu_physical_cores": 10,
+    "cpu_logical_cores": 12,
+    "ram_gb": 16.8,
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "torch": "2.5.1+cpu",
+    "torch_threads": 10
+  },
+  "created_at": "2026-12-22T17:06:24.586415+00:00",
+  "feature_extraction_s": 0.0,
+  "feature_cache": "mobilenet_v3_small_features_c603bb426b82c06c.pt"
+}

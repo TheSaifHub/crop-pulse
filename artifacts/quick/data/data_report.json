@@ -1,0 +1,146 @@
+{
+  "profile": "quick",
+  "seed": 42,
+  "source": "github",
+  "revisions": {
+    "huggingface": {
+      "repo": "mohanty/PlantVillage",
+      "sha": "9e97599868962bd0079b8db4b7f1efa9185fa1e7",
+      "last_modified": "2026-02-05T22:17:46.000Z"
+    },
+    "github": {
+      "repo": "spMohanty/PlantVillage-Dataset",
+      "sha": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a"
+    },
+    "resolved_at": "2026-12-22T16:47:45Z"
+  },
+  "dataset_fingerprint": "01166f2a5515a8fac15c77d2120af357ff59ba008f3b22f3f3fc621f83d9ea8e",
+  "image_format": {
+    ".JPG": 709,
+    ".jpg": 17
+  },
+  "downloaded_bytes": 11942084,
+  "counts": {
+    "train": {
+      "Healthy": 101,
+      "Early blight": 100,
+      "Late blight": 100,
+      "Leaf mold": 100,
+      "total": 401
+    },
+    "val": {
+      "Healthy": 25,
+      "Early blight": 28,
+      "Late blight": 28,
+      "Leaf mold": 28,
+      "total": 109
+    },
+    "pilot_test": {
+      "Healthy": 51,
+      "Early blight": 52,
+      "Late blight": 53,
+      "Leaf mold": 52,
+      "total": 208
+    },
+    "demo": {
+      "Healthy": 2,
+      "Early blight": 2,
+      "Late blight": 2,
+      "Leaf mold": 2,
+      "total": 8
+    },
+    "official_test": {
+      "Healthy": 0,
+      "Early blight": 0,
+      "Late blight": 0,
+      "Leaf mold": 0,
+      "total": 0
+    },
+    "quarantined": {
+      "Healthy": 0,
+      "Early blight": 0,
+      "Late blight": 0,
+      "Leaf mold": 0,
+      "total": 0
+    }
+  },
+  "leaf_groups_per_split": {
+    "pilot_test": 79,
+    "train": 173,
+    "val": 49,
+    "demo": 8
+  },
+  "tray_images": 8,
+  "audit": {
+    "seed": 42,
+    "published_train_test_shared_groups": 5,
+    "quarantined_images": 5,
+    "per_class": {
+      "Tomato___healthy": {
+        "groups": 674,
+        "images": 1259,
+        "demo": 8,
+        "pilot_test": 152,
+        "val": 189,
+        "train": 910
+      },
+      "Tomato___Early_blight": {
+        "groups": 197,
+        "images": 785,
+        "demo": 8,
+        "pilot_test": 96,
+        "val": 121,
+        "train": 560
+      },
+      "Tomato___Late_blight": {
+        "groups": 965,
+        "images": 1531,
+        "demo": 8,
+        "pilot_test": 184,
+        "val": 230,
+        "train": 1109
+      },
+      "Tomato___Leaf_Mold": {
+        "groups": 195,
+        "images": 780,
+        "demo": 8,
+        "pilot_test": 96,
+        "val": 120,
+        "train": 556
+      }
+    },
+    "leaf_id_status": {
+      "Tomato___Early_blight": {
+        "mapped": 999,
+        "unmapped": 1
+      },
+      "Tomato___healthy": {
+        "unmapped": 592,
+        "mapped": 999
+      },
+      "Tomato___Leaf_Mold": {
+        "mapped": 952
+      },
+      "Tomato___Late_blight": {
+        "mapped": 920,
+        "unmapped": 989
+      }
+    },
+    "policy": {
+      "unmapped_leaf_ids": "each distinct photo identifier is its own group (never one shared 'unknown' group)",
+      "demo": "2 seeded leaf groups per class from the published training partition",
+      "pilot_fraction": 0.12,
+      "val_fraction": 0.15
+    },
+    "exact_duplicates_quarantined_across_splits": 0,
+    "exact_duplicates_within_same_split": 0,
+    "group_overlap_between_splits": 0,
+    "missing_files": {},
+    "official_test_used": false,
+    "limitations": [
+      "Leaf IDs come from the published leaf map; images without an ID are treated as separate leaves, so two photos of the same unmapped leaf could still fall into different splits.",
+      "Exact-duplicate checks only cover the images downloaded for this profile."
+    ]
+  },
+  "elapsed_s": 1.2
+}
