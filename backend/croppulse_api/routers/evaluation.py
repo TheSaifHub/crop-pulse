@@ -32,7 +32,9 @@ def evaluation(state: AppState = Depends(get_state)) -> dict:
     out = {"status": "ready", **json.loads(p.read_text(encoding="utf-8"))}
     r = _eval_dir(state) / "research.json"
     if r.exists():
-        out["research"] = json.loads(r.read_text(encoding="utf-8"))
+        research = json.loads(r.read_text(encoding="utf-8"))
+        research.get("attention", {}).pop("per_image", None)  # large; not needed by the UI
+        out["research"] = research
     for arch in out.get("models", {}):
         h = state.settings.artifacts_dir / "models" / f"{arch}_history.json"
         if h.exists():
@@ -80,3 +82,16 @@ def eval_image(sample_id: str, state: AppState = Depends(get_state)):
     if not path.exists():
         raise HTTPException(404, "Image not in local cache")
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+
+FIGURES = {"attention-masks.png", "attention-mask-check.png", "risk-coverage.png", "reliability.png", "robustness.png"}
+
+
+@router.get("/evaluation/figures/{name}")
+def figure(name: str, state: AppState = Depends(get_state)):
+    if name not in FIGURES:
+        raise HTTPException(404, "Unknown figure")
+    p = state.settings.root / "docs" / "figures" / state.settings.profile / name
+    if not p.exists():
+        raise HTTPException(404, "Figure not generated yet")
+    return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-cache"})

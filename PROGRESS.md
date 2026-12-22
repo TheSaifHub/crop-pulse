@@ -11,10 +11,10 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
 | 4 | Grad-CAM service and overlay UI | ✅ Done (built with the slice) |
 | 5 | Telemetry ingest, simulator, rules, live stream, Overview, alerts | ✅ Done |
 | 6 | Compare conditions, snapshots, recommendations | ✅ Done |
-| 7 | History, PDF export, reset | ⏳ |
-| 8 | check.ps1, Playwright e2e, offline rehearsal, visual QA | ⏳ |
-| 9 | Docs: README, architecture, model card, results, DEMO.md; research extras | ⏳ |
-| 10 | Full-profile pipeline (implemented, not executed) | ⏳ |
+| 7 | History, PDF export, reset | ✅ Done |
+| 8 | check.ps1, Playwright e2e, offline rehearsal, visual QA | ✅ Done |
+| 9 | Docs: README, architecture, model card, results, DEMO.md; research extras | ✅ Done |
+| 10 | Full-profile pipeline (implemented, not executed) | ✅ Wired + smoke-tested; full training not run (by decision) |
 
 ## Log
 
@@ -113,3 +113,31 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
 - Layout bugs found by e2e/inspection and fixed: mobile grid tracks using `1fr` instead of `minmax(0,1fr)` (scan, evaluation),
   unbreakable model-version strings, select-inside-label giving filters a polluted accessible name, duplicate "Plot" label,
   chart footnote overflowing a fixed-height box, squeezed comparison table.
+
+### Phase 9 — research analyses and documentation (verified)
+- `croppulse_ml.research` → `eval/research.json` + `docs/figures/quick/` (89 s): leaf-group bootstrap CIs (2,000 resamples)
+  and paired macro-F1 difference, McNemar exact, risk–coverage/AURC with oracle, calibration (ECE 15 bins, NLL, temperature
+  fitted on validation only, reliability bins), robustness (blur, brightness, JPEG, noise, rotation), heuristic Grad-CAM
+  attention on a chromaticity leaf mask (first saturation-based mask failed on dark leaves; replaced after visual review;
+  16-image mask check sheet saved; remaining failure mode — very dark leaves — documented).
+- Key findings (measured): MobileNet macro F1 0.942 [0.887, 0.980] vs CNN 0.856 [0.786, 0.910]; difference +0.086
+  [+0.019, +0.161]; McNemar p = 0.006 (26 vs 9 discordant). MobileNet over-confident (ECE 0.037, mean score 97.4% vs
+  accuracy 94.2%); the CNN is under-confident (T = 0.57). Blur radius 3 drops MobileNet macro F1 to 0.617. Compact CNN puts
+  most Grad-CAM attention off the leaf on 73% of images (ratio 0.93) — likely background shortcut; MobileNet ratio 1.64.
+- Evaluation page: Research panels (CI forest + McNemar, risk–coverage, reliability with count-sized dots, robustness,
+  attention table + montage), statistical-limitations note. Figures served from an allow-listed endpoint.
+- Docs: README (PowerShell and underlying commands, execution-policy fallback, data-source switching, telemetry examples),
+  `docs/architecture.md` (Mermaid), `docs/model-card.md` and `DEMO.md` **generated from templates by `croppulse_ml.report`**
+  so every number comes from the run outputs, `docs/results-quick.md`, `docs/sample-report.pdf` (+ PNG preview).
+- Final clean run `.\prepare.ps1 -Profile quick -Retrain -FreshFeatures` (test server stopped): 6.0 min end-to-end;
+  CNN 156.8 s, MobileNet 62.6 s cold (47.0 s feature extraction); results identical to the earlier run (seeded);
+  latency median 20.1 ms (MobileNet) / 12.0 ms (CNN) batch 1; serving consistency 1.19e-7.
+- Final verification: check.ps1 15/15 PASS offline; pytest 71 passed; Playwright 18 passed (3 viewports);
+  manual end-to-end demo in the browser on the final model (scan → attention → reveal → high humidity 1/3, 2/3, alert →
+  save comparison → PDF).
+
+### Phase 10 — full profile (wired, not run)
+- `prepare.ps1 -Profile full`: all tomato images, official test list downloaded and scored as the primary split, MobileNet
+  fine-tunes features[11–12] with frozen BatchNorm (separate backbone LR), separate artifacts folder and model card
+  (`docs/model-card-full.md`), research on official_test. `tests/ml/test_full_profile.py` runs one fine-tune step on
+  synthetic data and proves only the last blocks and head change and BN statistics stay frozen. Full training not executed.

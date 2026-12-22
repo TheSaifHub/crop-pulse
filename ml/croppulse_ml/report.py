@@ -174,6 +174,109 @@ def render_research(r: dict, res: dict) -> list[str]:
     return L
 
 
+def fmt_ms(x: float | None) -> str:
+    return "—" if x is None else (f"{x:.1f} ms" if x < 10 else f"{x:.0f} ms")
+
+
+def fmt_s(x: float | None) -> str:
+    if x is None:
+        return "—"
+    return f"{x:.0f} s" if x < 120 else f"{x / 60:.1f} min"
+
+
+def template_values(profile: str) -> dict[str, str]:
+    """Every placeholder used by docs/templates/*.template.md, computed from run outputs."""
+    paths = ProfilePaths(profile)
+    res = json.loads((paths.eval_dir / "results.json").read_text(encoding="utf-8"))
+    rp = paths.eval_dir / "research.json"
+    rs = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {}
+    split = res["primary_split"]
+    served = next(a for a, m in res["models"].items() if m["served"])
+    other = next((a for a in res["models"] if a != served), served)
+    v: dict[str, str] = {
+        "PROFILE": profile, "SPLIT": split.replace("_", " "), "GENERATED": res["generated_at"][:19].replace("T", " ") + " UTC",
+        "N": str(res["models"][served]["splits"][split]["metrics"]["n"]),
+        "GROUPS": str(rs.get("leaf_groups", "—")),
+        "CPU": res["hardware"]["cpu"], "RAM": f"{res['hardware']['ram_gb']:.1f} GB", "OS": res["hardware"]["os"],
+        "TORCH": res["hardware"]["torch"],
+        "PILOT_TEXT": ("pilot figures: 100 training images per class, evaluated on a held-out pilot subset; the official test "
+                       "list was not used") if res.get("pilot") else "full profile: evaluated on the untouched official test list",
+        "SELECT_REASON": (res.get("selected") or {}).get("reason", "—"),
+    }
+    split_rows = [f"| {k.replace('_', ' ')} | {c['total']} |" for k, c in res["dataset"]["counts"].items() if c.get("total")]
+    v["SPLIT_ROWS"] = "\n".join(split_rows)
+    for key, arch in (("MN", served), ("CNN", other)):
+        m = res["models"][arch]
+        sd = m["splits"][split]
+        met, sel, lat = sd["metrics"], sd["selective"], sd.get("latency") or {}
+        v.update({
+            f"{key}_NAME": m["display_name"].split(" (")[0], f"{key}_VERSION": f"{arch}/{profile}/{m['run_id']}",
+            f"{key}_ACC": f3(met["accuracy"]), f"{key}_F1": f3(met["macro_f1"]), f"{key}_ACC_PCT": pct(met["accuracy"]),
+            f"{key}_VALF1": f3(m["validation"]["macro_f1"]), f"{key}_THR": f"{m['review']['threshold']:.3f}",
+            f"{key}_COV": pct(sel["coverage"]), f"{key}_ACCERR": pct(sel["accepted_error"]), f"{key}_FULLERR": pct(sel["overall_error"]),
+            f"{key}_LAT": fmt_ms(lat.get("median_ms")), f"{key}_P95": fmt_ms(lat.get("p95_ms")),
+            f"{key}_TRAIN": fmt_s(m.get("train_time_s")), f"{key}_PARAMS": f"{m['parameters']:,}",
+            f"{key}_SIZE": f"{m['size_mb']:.1f} MB", f"{key}_MODE": m.get("training_mode", "—"),
+        })
+        if rs:
+            b = rs["bootstrap"]["models"][arch]
+            cal = rs["calibration"][arch]
+            v.update({
+                f"{key}_ACC_CI": f"[{f3(b['accuracy']['lo'])}, {f3(b['accuracy']['hi'])}]",
+                f"{key}_F1_CI": f"[{f3(b['macro_f1']['lo'])}, {f3(b['macro_f1']['hi'])}]",
+                f"{key}_AURC": f3(rs["risk_coverage"][arch]["aurc"]),
+                f"{key}_ECE": f3(cal["ece"]), f"{key}_ECE_T": f3(cal["ece_temperature_scaled"]),
+                f"{key}_MEANCONF": pct(cal["mean_confidence"]),
+                f"{key}_BLUR3": f3(rs["robustness"]["models"][arch].get("Blur (radius 3)", {}).get("macro_f1")),
+            })
+            at = (rs.get("attention") or {}).get("models", {}).get(arch)
+            if at:
+                v.update({f"{key}_ATT": pct(at["mean_on_leaf_share"], 0), f"{key}_AREA": pct(at["mean_leaf_area_share"], 0),
+                          f"{key}_RATIO": f"{at['mean_ratio']:.2f}", f"{key}_PEAK": pct(at["peak_on_leaf"], 0),
+                          f"{key}_OFFLEAF": pct(at["share_mostly_background"], 0)})
+    if rs:
+        mc = rs.get("mcnemar")
+        if mc:
+            v["MCN_P"] = f"{mc['p_value']:.3g}"
+            v["MCN_ONLY_MN"] = str(mc["only_a"] if mc["a"] == served else mc["only_b"])
+            v["MCN_ONLY_CNN"] = str(mc["only_b"] if mc["a"] == served else mc["only_a"])
+        d = rs["bootstrap"].get("macro_f1_difference")
+        if d:  # report as served minus other
+            sign = 1 if d["a"] == served else -1
+            lo, hi = sorted((sign * d["lo"], sign * d["hi"]))
+            v["DIFF"] = f"{sign * d['point']:+.3f}"
+            v["DIFF_CI"] = f"[{lo:+.3f}, {hi:+.3f}]"
+        rb = rs["robustness"]
+        names = [res["models"][a]["display_name"].split(" (")[0] for a in (served, other)]
+        rows = [[c, *[f3(rb["models"][a][c]["macro_f1"]) for a in (served, other)]] for c in rb["conditions"]]
+        v["ROBUSTNESS_TABLE"] = table(["Condition", *names], rows)
+    return v
+
+
+def render_templates(profile: str) -> list[Path]:
+    import re
+
+    vals = template_values(profile)
+    tdir = repo_root() / "docs" / "templates"
+    if profile == "quick":  # the demo uses the quick model
+        targets = {"DEMO.template.md": repo_root() / "DEMO.md", "model-card.template.md": repo_root() / "docs" / "model-card.md"}
+    else:
+        targets = {"model-card.template.md": repo_root() / "docs" / f"model-card-{profile}.md"}
+    written = []
+    for name, out in targets.items():
+        src = tdir / name
+        if not src.exists():
+            continue
+        text = src.read_text(encoding="utf-8")
+        missing = sorted(set(re.findall(r"{{([A-Z0-9_]+)}}", text)) - set(vals))
+        text = re.sub(r"{{([A-Z0-9_]+)}}", lambda m: vals.get(m.group(1), "n/a"), text)
+        if missing:
+            print(f"[report] {name}: no value for {', '.join(missing)} (written as n/a)")
+        out.write_text(text, encoding="utf-8")
+        written.append(out)
+    return written
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--profile", choices=["quick", "full"], default="quick")
@@ -186,6 +289,8 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build(args.profile), encoding="utf-8")
     print(f"[report] wrote {out}")
+    for p in render_templates(args.profile):
+        print(f"[report] wrote {p}")
     return 0
 
 
