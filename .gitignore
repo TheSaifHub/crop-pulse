@@ -1,0 +1,21 @@
+# Environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+
+# Generated data (large, reproducible via prepare.ps1)
+data/
+artifacts/*/data/cache/
+artifacts/*/models/*.pt
+artifacts/*/features/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

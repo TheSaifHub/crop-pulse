@@ -1,0 +1,5 @@
+# PyTorch CPU builds, installed from the official CPU wheel index (kept separate so
+# other packages always resolve from PyPI).
+--index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+torchvision==0.20.1+cpu

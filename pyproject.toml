@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "croppulse"
+version = "0.1.0"
+description = "CropPulse: explainable tomato leaf screening and live crop monitoring (M.Tech project)"
+requires-python = ">=3.11,<3.12"
+
+[tool.setuptools.packages.find]
+where = ["ml", "backend"]
+include = ["croppulse_ml*", "croppulse_api*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "real_model: needs a trained checkpoint from prepare.ps1 (skipped otherwise)",
+  "network: needs internet access (skipped by default)",
+]
