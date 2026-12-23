@@ -1,4 +1,7 @@
-"""Leaf scans: one stored photo, one locked model result, one frozen sensor snapshot."""
+"""Leaf scans: one stored photo, one locked model result, one frozen sensor snapshot.
+
+A photo is validated first (``validation``); only a supported tomato leaf is scored.
+"""
 from __future__ import annotations
 
 import uuid
@@ -10,8 +13,9 @@ from sqlalchemy.orm import Session
 from croppulse_ml.labels import DISPLAY_LABELS, SOURCE_TO_DISPLAY
 from croppulse_ml.models import DISPLAY_NAMES
 
-from .db import Scan, Snapshot
-from .images import intake
+from . import validation
+from .db import ImageCheck, Scan, Snapshot
+from .images import ImageRejected, intake
 from .model_service import LIMITATIONS, ModelService
 from .state import AppState
 
@@ -23,15 +27,36 @@ class ModelUnavailable(Exception):
     pass
 
 
+class NotValidated(Exception):
+    """The photo did not pass input validation, so nothing derived from disease scores may be shown."""
+
+    def __init__(self, check: dict):
+        super().__init__(f"{check['title']}: no disease result is available for this photo. {check['message']}")
+
+
 def create_scan(state: AppState, session: Session, data: bytes, *, plot_id: str, origin: str,
-                sample_id: str | None = None) -> Scan:
+                sample_id: str | None = None) -> Scan | ImageCheck:
     svc: ModelService = state.extensions["model"]
     if not svc.ready:
         raise ModelUnavailable(svc.status()["message"])
     s = state.settings
     scan_id = str(uuid.uuid4())
-    stored = intake(data, s.uploads_dir, scan_id, max_bytes=s.max_upload_bytes,
-                    min_side=s.min_image_side, max_side=s.max_image_side)
+    try:
+        stored = intake(data, s.uploads_dir, scan_id, max_bytes=s.max_upload_bytes,
+                        min_side=s.min_image_side, max_side=s.max_image_side)
+    except ImageRejected as exc:
+        validation.record(session, plot_id=plot_id, origin=origin, sample_id=sample_id, stage="file", reasons=[exc.message],
+                          state="poor_quality" if exc.status == 422 else "invalid_image")
+        session.commit()
+        raise
+    # Same pixels the disease model would get. Rejected photos stop here: no scores exist to leak.
+    r = svc.validator.validate(stored.image)
+    checked = dict(plot_id=plot_id, origin=origin, sample_id=sample_id, state=r.state, stage=r.stage, reasons=r.reasons,
+                   measurements=r.measurements, ms=r.ms, version=r.version, image=stored)
+    if not r.accepted:
+        check = validation.record(session, check_id=scan_id, **checked)
+        session.commit()
+        return check
     # The predictor receives pixels only: no filename, no label, no sample id.
     pred = svc.predictor.predict(stored.image)
     loaded = svc.predictor.loaded
@@ -60,6 +85,8 @@ def create_scan(state: AppState, session: Session, data: bytes, *, plot_id: str,
         snapshot_id=snap.id if snap else None,
     )
     session.add(scan)
+    session.flush()
+    validation.record(session, scan=scan, **checked)
     session.commit()
     return scan
 
@@ -69,7 +96,8 @@ def get_scan(session: Session, scan_id: str) -> Scan | None:
 
 
 def list_scans(session: Session, *, plot_id: str | None = None, label: str | None = None, status: str | None = None,
-               origin: str | None = None, limit: int = 200) -> list[Scan]:
+               origin: str | None = None, check: str | None = None, limit: int = 200) -> list[Scan | ImageCheck]:
+    """Scans plus rejected uploads, newest first. ``label``/``status`` filter disease results, so they match supported scans only."""
     q = select(Scan).order_by(Scan.created_at.desc()).limit(limit)
     if plot_id:
         q = q.where(Scan.plot_id == plot_id)
@@ -79,7 +107,47 @@ def list_scans(session: Session, *, plot_id: str | None = None, label: str | Non
         q = q.where(Scan.review_status == status)
     if origin:
         q = q.where(Scan.origin == origin)
-    return list(session.scalars(q))
+    rows: list[Scan | ImageCheck] = list(session.scalars(q))
+    if label or status:
+        return [r for r in rows if validation.is_supported(session, r)] if check in (None, "supported") else []
+    r_q = select(ImageCheck).where(ImageCheck.scan_id.is_(None)).order_by(ImageCheck.created_at.desc()).limit(limit)
+    if plot_id:
+        r_q = r_q.where(ImageCheck.plot_id == plot_id)
+    if origin:
+        r_q = r_q.where(ImageCheck.origin == origin)
+    rows += list(session.scalars(r_q))
+    if check:
+        def state_of(r):
+            c = r if isinstance(r, ImageCheck) else validation.latest_check(session, r.id)
+            return c.state if c else "unable_to_verify"
+
+        rows = [r for r in rows if (state_of(r) == "supported") == (check == "supported") and check in ("supported", "rejected", state_of(r))]
+    return sorted(rows, key=lambda r: r.created_at, reverse=True)[:limit]
+
+
+def get_rejected(session: Session, check_id: str) -> ImageCheck | None:
+    c = session.get(ImageCheck, check_id)
+    return c if c is not None and c.scan_id is None else None
+
+
+def require_supported(session: Session, scan: Scan) -> None:
+    if not validation.is_supported(session, scan):
+        raise NotValidated(validation.serialize(validation.latest_check(session, scan.id), scan))
+
+
+def serialize_rejected(record: Scan | ImageCheck, check: dict) -> dict:
+    """A photo without a disease result. Deliberately has no score, label, model or heat-map fields."""
+    return {
+        "id": record.id, "kind": "rejected", "created_at": record.created_at.isoformat(), "plot_id": record.plot_id,
+        "origin": record.origin, "image_url": f"/api/scans/{record.id}/image" if record.image_file else None,
+        "width": record.width, "height": record.height, "validation": check, "report_url": f"/api/scans/{record.id}/report.pdf",
+    }
+
+
+def serialize_any(state: AppState, session: Session, record: Scan | ImageCheck, *, include_snapshot: bool = True) -> dict:
+    if isinstance(record, ImageCheck):
+        return serialize_rejected(record, validation.serialize(record))
+    return serialize_scan(state, session, record, include_snapshot=include_snapshot)
 
 
 def reference_label(state: AppState, scan: Scan) -> str | None:
@@ -92,12 +160,17 @@ def reference_label(state: AppState, scan: Scan) -> str | None:
 
 
 def serialize_scan(state: AppState, session: Session, scan: Scan, *, include_snapshot: bool = True) -> dict:
+    check = validation.serialize(validation.latest_check(session, scan.id), scan)
+    if not check["accepted"]:
+        return serialize_rejected(scan, check)
     ranked = sorted(
         ({"label": lbl, "score": float(sc)} for lbl, sc in zip(scan.labels, scan.scores)),
         key=lambda d: d["score"], reverse=True,
     )
     out = {
         "id": scan.id,
+        "kind": "scan",
+        "validation": check,
         "created_at": scan.created_at.isoformat(),
         "plot_id": scan.plot_id,
         "origin": scan.origin,
@@ -149,6 +222,7 @@ def ensure_gradcam(state: AppState, session: Session, scan: Scan) -> Scan:
 
     The scan's stored scores are never modified; only the explanation files are added.
     """
+    require_supported(session, scan)
     if scan.gradcam_file:
         return scan
     from PIL import Image

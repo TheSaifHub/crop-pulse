@@ -8,6 +8,7 @@
   .\prepare.ps1 -Profile quick -Zip 'D:\downloads\data.zip'
   .\prepare.ps1 -Profile full                        # all ~5,450 tomato images; 1-3 h CPU
   .\prepare.ps1 -Profile quick -Retrain -FreshFeatures   # retrain from scratch, honest timings
+  .\prepare.ps1 -Profile quick -RebuildValidator        # refit the input validator (~1.45 GB download on first use)
 #>
 [CmdletBinding()]
 param(
@@ -16,7 +17,8 @@ param(
     [string]$Zip,
     [switch]$Retrain,
     [switch]$FreshFeatures,
-    [switch]$SkipResearch
+    [switch]$SkipResearch,
+    [switch]$RebuildValidator
 )
 $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
@@ -32,6 +34,7 @@ if ($Zip) { $args2 += @("--zip", $Zip) }
 if ($Retrain) { $args2 += "--retrain" }
 if ($FreshFeatures) { $args2 += "--fresh-features" }
 if ($SkipResearch) { $args2 += "--skip-research" }
+if ($RebuildValidator) { $args2 += "--rebuild-validator" }
 
 $free = (Get-PSDrive -Name ((Get-Item -LiteralPath $Root).PSDrive.Name)).Free / 1GB
 Write-Host ("Free disk space: {0:N1} GB" -f $free)

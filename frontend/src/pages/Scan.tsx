@@ -2,15 +2,16 @@ import { useEffect, useState, type DragEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Eye, FileDown, EyeOff, Info, Lightbulb, Loader2, ScanLine, Sparkles, SplitSquareHorizontal } from "lucide-react";
-import { postForm, postJSON } from "../lib/api";
+import { ApiError, postForm, postJSON } from "../lib/api";
 import { useModelStatus, useScan } from "../lib/hooks";
 import { useApp } from "../lib/context";
-import type { Scan } from "../lib/types";
+import type { AnyScan, Scan } from "../lib/types";
 import { fmtDateTime, fmtMs, fmtScore } from "../lib/format";
-import { ImageStage, HeatLegend, type StageMode } from "../components/ImageStage";
+import { ImageStage, HeatLegend, PlainPhoto, type StageMode } from "../components/ImageStage";
 import { SourcePicker } from "../components/SourcePicker";
 import { ScoreBars } from "../components/ScoreBars";
 import { PilotChip, ReviewChip } from "../components/StatusChips";
+import { ValidationPanel } from "../components/ValidationResult";
 import { ModelSetup } from "../components/ModelSetup";
 import { useToast } from "../components/Toasts";
 
@@ -43,7 +44,7 @@ const TIPS = [
 
 export default function ScanPage() {
   const { scanId: routeId } = useParams();
-  const { scanId: ctxId, setScanId, plotId } = useApp();
+  const { scanId: ctxId, pinScan, unpinScan, plotId } = useApp();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
@@ -55,27 +56,33 @@ export default function ScanPage() {
   const [activeSample, setActiveSample] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
 
+  const opened = scan.data;
   useEffect(() => {
-    if (routeId && routeId !== ctxId) setScanId(routeId);
-  }, [routeId, ctxId, setScanId]);
+    if (routeId && opened?.id === routeId) pinScan({ id: opened.id, plot_id: opened.plot_id });
+  }, [routeId, opened?.id, opened?.plot_id, pinScan]);
   useEffect(() => {
-    if (scan.isError && !routeId) setScanId(null);
-  }, [scan.isError, routeId, setScanId]);
+    if (scan.isError && !routeId && ctxId) unpinScan(ctxId);
+  }, [scan.isError, routeId, ctxId, unpinScan]);
+  const cam = opened?.kind === "scan" ? opened.gradcam : null;
   useEffect(() => {
-    setMode((m) => (scan.data?.gradcam ? m : "photo"));
-  }, [scan.data?.id, scan.data?.gradcam]);
+    setMode((m) => (cam ? m : "photo"));
+  }, [opened?.id, cam]);
 
-  const done = (s: Scan) => {
+  const done = (s: AnyScan) => {
     qc.setQueryData(["scan", s.id], s);
     qc.invalidateQueries({ queryKey: ["scans"] });
-    setScanId(s.id);
+    qc.invalidateQueries({ queryKey: ["plots"] });
+    pinScan(s);
     setMode("photo");
     navigate(`/scan/${s.id}`);
   };
-  const onError = (e: Error) => toast({ tone: "warn", title: "Photo not analysed", body: e.message });
+  const onError = (e: Error) => {
+    qc.invalidateQueries({ queryKey: ["scans"] });
+    toast({ tone: "warn", title: (e instanceof ApiError && e.title) || "Photo not analysed", body: e.message });
+  };
 
   const sampleMut = useMutation({
-    mutationFn: (sample_id: string) => postJSON<Scan>("/api/scans/sample", { sample_id, plot_id: plotId }),
+    mutationFn: (sample_id: string) => postJSON<AnyScan>("/api/scans/sample", { sample_id, plot_id: plotId }),
     onSuccess: done,
     onError,
   });
@@ -85,7 +92,7 @@ export default function ScanPage() {
       fd.append("file", file);
       fd.append("plot_id", plotId);
       fd.append("origin", origin);
-      return postForm<Scan>("/api/scans", fd);
+      return postForm<AnyScan>("/api/scans", fd);
     },
     onSuccess: done,
     onError,
@@ -106,7 +113,9 @@ export default function ScanPage() {
 
   if (model.data && model.data.status !== "ready") return <ModelSetup status={model.data} />;
 
-  const s = scan.data;
+  const shown = scan.data;
+  const s = shown?.kind === "scan" ? shown : undefined; // only validated photos have a model result
+  const rejected = shown?.kind === "rejected" ? shown : undefined;
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDrag(false);
@@ -131,7 +140,7 @@ export default function ScanPage() {
         <div className="stage-head">
           <div className="row" style={{ minWidth: 0 }}>
             <h2>Leaf photo</h2>
-            {s && <span className="tiny faint">{s.origin === "sample" ? "Held-out sample" : s.origin === "camera" ? "Camera" : "Upload"} · {fmtDateTime(s.created_at)}</span>}
+            {shown && <span className="tiny faint">{shown.origin === "sample" ? "Held-out sample" : shown.origin === "camera" ? "Camera" : "Upload"} · {fmtDateTime(shown.created_at)}</span>}
           </div>
           {s && (
             <div className="row wrap stage-tools">
@@ -155,6 +164,8 @@ export default function ScanPage() {
         <div className="stage">
           {s ? (
             <ImageStage scan={s} mode={mode} opacity={opacity} />
+          ) : rejected ? (
+            <PlainPhoto scan={rejected} />
           ) : (
             <div className="stage-empty">
               {scan.isLoading || busy ? (
@@ -167,7 +178,7 @@ export default function ScanPage() {
               )}
             </div>
           )}
-          {busy && s && <div className="stage-busy"><Loader2 size={26} className="spin" aria-label="Analysing" /></div>}
+          {busy && shown && <div className="stage-busy"><Loader2 size={26} className="spin" aria-label="Analysing" /></div>}
         </div>
         {s && mode !== "photo" && s.gradcam && (
           <div className="stage-foot appear">
@@ -189,7 +200,7 @@ export default function ScanPage() {
       </section>
 
       <aside className="card result-card" aria-label="Model result">
-        {s ? <ResultPanel scan={s} onReveal={() => revealMut.mutate(s.id)} revealing={revealMut.isPending} /> : <ResultPlaceholder />}
+        {s ? <ResultPanel scan={s} onReveal={() => revealMut.mutate(s.id)} revealing={revealMut.isPending} /> : rejected ? <ValidationPanel scan={rejected} /> : <ResultPlaceholder />}
       </aside>
 
       <section className="card picker-card">
@@ -280,6 +291,7 @@ export function ResultPanel({ scan, onReveal, revealing, compact = false }: {
       {!compact && (
         <dl className="kv result-meta">
           <dt>Model</dt><dd><span className="mono">{scan.model.version}</span></dd>
+          <dt>Input check</dt><dd>{scan.validation.title}{scan.validation.validation_ms != null ? ` · ${fmtMs(scan.validation.validation_ms)}` : ""}</dd>
           <dt>Inference</dt><dd>{fmtMs(scan.inference_ms)} on CPU{scan.gradcam ? ` · Grad-CAM ${fmtMs(scan.gradcam.ms)}` : ""}</dd>
           <dt>Scanned</dt><dd>{fmtDateTime(scan.created_at)}</dd>
         </dl>
@@ -298,7 +310,7 @@ export function ResultPanel({ scan, onReveal, revealing, compact = false }: {
 
       {!compact && (
         <details className="limits">
-          <summary><Info size={13} aria-hidden="true" /> Scope: four tomato-leaf classes only · every photo gets scores · not a diagnosis</summary>
+          <summary><Info size={13} aria-hidden="true" /> Scope: four tomato-leaf classes only · input checks can miss · not a diagnosis</summary>
           <ul>{scan.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
         </details>
       )}

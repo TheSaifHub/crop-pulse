@@ -118,6 +118,31 @@ def check_model(rep: Report, art: Path):
     return pred
 
 
+def check_validator(rep: Report, art: Path) -> None:
+    """The input validator loads, passes the held-out tomato tray and rejects obvious non-leaves."""
+    from PIL import Image
+
+    from croppulse_ml.transforms import normalize_orientation
+    from croppulse_ml.validator.runtime import FILE_NAME, InputValidator
+
+    try:
+        v = InputValidator.load(art / "models" / FILE_NAME)
+    except Exception as exc:  # noqa: BLE001
+        rep.add("FAIL", "Input validator", f"{exc}. Run .\\prepare.ps1 -Profile {art.name}")
+        return
+    entries = json.loads((art / "demo_tray" / "tray.json").read_text(encoding="utf-8"))
+    results = []
+    for e in entries:
+        with Image.open(art / "demo_tray" / e["file"]) as im:
+            results.append(v.validate(normalize_orientation(im)))
+    passed, ms = sum(r.accepted for r in results), sorted(r.ms for r in results)
+    fakes = (Image.effect_noise((400, 300), 80).convert("RGB"), Image.linear_gradient("L").resize((400, 400)).convert("RGB"))
+    leaked = sum(v.validate(f).accepted for f in fakes)
+    status = "FAIL" if leaked or not passed else "PASS" if passed == len(entries) else "WARN"
+    rep.add(status, "Input validator", f"{v.version}; {passed}/{len(entries)} tray leaves verified, {len(fakes) - leaked}/{len(fakes)} "
+            f"synthetic non-leaves rejected, median {ms[len(ms) // 2]:.0f} ms")
+
+
 def check_inference(rep: Report, art: Path, pred) -> None:
     from PIL import Image
 
@@ -301,8 +326,10 @@ def check_server(rep: Report, root: Path, art: Path) -> None:
             assert c.get("/history").status_code == 200 and b"<div id=\"root\">" in c.get("/history").content
             state = c.app.state.cp
             simulator.tick(state)
-            sample = c.get("/api/samples").json()["samples"][0]["sample_id"]
-            scan = c.post("/api/scans/sample", json={"sample_id": sample, "plot_id": "gh-a"}).json()
+            samples = [s["sample_id"] for s in c.get("/api/samples").json()["samples"]]
+            tries = (c.post("/api/scans/sample", json={"sample_id": s, "plot_id": "gh-a"}).json() for s in samples)
+            scan = next((r for r in tries if r["kind"] == "scan"), None)
+            assert scan, "no sample leaf passed input validation"
             cam = c.post(f"/api/scans/{scan['id']}/gradcam")
             assert cam.status_code == 200, cam.text
             c.post("/api/simulator/scenario", json={"plot_id": "gh-a", "scenario": "high_humidity"})
@@ -356,6 +383,7 @@ def main(argv: list[str] | None = None) -> int:
         check_database(rep, load_settings().db_path)
         pred = check_model(rep, art)
         if pred is not None:
+            check_validator(rep, art)
             check_inference(rep, art, pred)
             check_gradcam(rep, art, pred)
             check_metrics(rep, art, pred)

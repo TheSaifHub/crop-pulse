@@ -33,6 +33,7 @@ def make_model_artifacts(artifacts: Path, arch: str = "simple_cnn", threshold: f
     save_checkpoint(models_dir / f"{arch}.pt", model, meta)
     (models_dir / "selected.json").write_text(json.dumps({"architecture": arch, "checkpoint": f"{arch}.pt",
                                                           "run_id": "fixture-run-0001"}), encoding="utf-8")
+    make_validator(models_dir)
     return models_dir
 
 
@@ -70,3 +71,25 @@ def make_tray(artifacts: Path) -> list[dict]:
                         "leaf_group": f"g{i}", "manifest_sample_id": f"pv-{i}", "sha256": "x"})
     (tray_dir / "tray.json").write_text(json.dumps(entries), encoding="utf-8")
     return entries
+
+
+def make_validator(models_dir: Path, role: str = "tomato_supported", *, distance: float = 1e9, brightness_min: float = 0.0,
+                   version: str = "fixture-validator") -> Path:
+    """A validator that assigns every photo to ``role`` (untrained backbone, constant classifier)."""
+    import numpy as np
+
+    from croppulse_ml.validator.data import ROLES
+    from croppulse_ml.validator.runtime import FILE_NAME, new_backbone, save_validator
+
+    torch.manual_seed(0)
+    bias = np.zeros(len(ROLES))
+    bias[ROLES.index(role)] = 10.0
+    reference = np.eye(8, 576)
+    path = models_dir / FILE_NAME
+    save_validator(path, backbone=new_backbone(), reference=reference, distance_method="knn",
+                   head={"weights": np.zeros((len(ROLES), 576)), "bias": bias, "mean": np.zeros(576), "scale": np.ones(576)},
+                   mahalanobis={"means": reference[:4], "precision": np.eye(576)},
+                   thresholds={"supported": 0.5, "distance": distance, "other_leaf": 0.5, "not_leaf": 0.5},
+                   quality_limits={"sharpness_min": 0, "contrast_min": 0, "brightness_min": brightness_min, "brightness_max": 256},
+                   meta={"version": version, "method": "fixture", "created_at": "", "profile": "quick"})
+    return path

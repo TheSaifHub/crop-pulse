@@ -15,7 +15,7 @@ log = logging.getLogger("croppulse.model")
 LIMITATIONS = [
     "Screens a single tomato leaf for four classes only: Healthy, Early blight, Late blight and Leaf mold.",
     "Trained on controlled PlantVillage photos (one leaf, plain background); field photos may score differently.",
-    "Every photo receives scores for these four classes — even a photo that is not a tomato leaf. Scores are model outputs, not probabilities of disease.",
+    "Input checks reject most unsupported photos, not all of them. A tomato leaf with another disease can still be scored as one of these four classes. Scores are model outputs, not probabilities of disease.",
     "This is a screening aid, not a diagnosis. Confirm with an agronomist or extension officer before any treatment.",
 ]
 
@@ -28,6 +28,7 @@ class ModelService:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.predictor = None
+        self.validator = None
         self.error: str | None = None
         self.gradcam = None
 
@@ -48,10 +49,25 @@ class ModelService:
         except Exception as exc:  # noqa: BLE001 - incompatible artifacts must not crash the sensor monitor
             self.predictor, self.error = None, str(exc)
             log.error("Model could not be loaded: %s", exc)
+        self._load_validator()
+
+    def _load_validator(self) -> None:
+        """Without a validator no photo is scored: unchecked input must not reach the disease model."""
+        from croppulse_ml.validator.runtime import FILE_NAME, InputValidator
+
+        self.validator = None
+        try:
+            self.validator = InputValidator.load(self.models_dir / FILE_NAME)
+            log.info("Loaded %s", self.validator.version)
+        except FileNotFoundError as exc:
+            log.warning("Input validator setup required: %s", exc)
+        except Exception as exc:  # noqa: BLE001
+            self.error = self.error or str(exc)
+            log.error("Input validator could not be loaded: %s", exc)
 
     @property
     def ready(self) -> bool:
-        return self.predictor is not None
+        return self.predictor is not None and self.validator is not None
 
     def status(self) -> dict:
         base = {
@@ -64,7 +80,9 @@ class ModelService:
             return {
                 **base,
                 "status": "error" if self.error else "setup_required",
-                "message": self.error or "No trained crop model found. Sensor monitoring still works.",
+                "message": self.error or ("The input validator has not been prepared yet, so photos cannot be checked. "
+                                          "Sensor monitoring still works." if self.predictor else
+                                          "No trained crop model found. Sensor monitoring still works."),
                 "command": setup_command(self.settings.profile),
             }
         m = self.predictor.loaded.meta
@@ -81,6 +99,7 @@ class ModelService:
             "validation_macro_f1": m["validation"]["macro_f1"],
             "counts": m.get("counts"),
             "selection": self._selection(),
+            "validator": {k: self.validator.meta.get(k) for k in ("version", "method", "created_at")},
         }
 
     def _selection(self) -> dict | None:

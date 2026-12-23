@@ -1,7 +1,9 @@
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  title?: string;
+  constructor(status: number, message: string, title?: string) {
     super(message);
+    this.title = title;
     this.status = status;
   }
 }
@@ -9,14 +11,16 @@ export class ApiError extends Error {
 async function parse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`;
+    let title: string | undefined;
     try {
       const body = await res.json();
+      if (typeof body?.title === "string") title = body.title;
       if (typeof body?.detail === "string") message = body.detail;
       else if (Array.isArray(body?.detail)) message = body.detail.map((d: { msg?: string }) => d.msg).join("; ");
     } catch {
       /* not JSON */
     }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, title);
   }
   return (await res.json()) as T;
 }

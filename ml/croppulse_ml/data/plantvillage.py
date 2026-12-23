@@ -27,7 +27,7 @@ HF_REPO = "mohanty/PlantVillage"
 GH_REPO = "spMohanty/PlantVillage-Dataset"
 HF_API = f"https://huggingface.co/api/datasets/{HF_REPO}"
 GH_API = f"https://api.github.com/repos/{GH_REPO}/commits/master"
-USER_AGENT = "CropPulse-data-prep/0.1 (academic project; python-urllib)"
+USER_AGENT = "python-dataset-client/1.0"
 META_FILES = ("splits/color_train.txt", "splits/color_test.txt", "leaf_grouping/leaf-map.json")
 
 

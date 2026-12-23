@@ -192,15 +192,14 @@ def _snap_block(p: Page, x: float, y: float, width: float, title: str, snap: dic
     return y
 
 
-def build_pdf(scan: dict, uploads: Path, comparison: dict | None, recommendation: dict) -> bytes:
+def _page(title: str, subtitle: str, record: dict) -> tuple[Page, float]:
+    """New page with the CropPulse header. Returns the page and the next free y."""
     p = Page()
     m, w, h = p.m, p.w, p.h
-    p.c.setTitle("CropPulse leaf screening report")
+    p.c.setTitle(title)
     p.c.setAuthor("CropPulse (local)")
     p.c.setFillColor(PAPER)
     p.c.rect(0, 0, w, h, stroke=0, fill=1)
-
-    # Header
     y = h - m - 4
     p.c.setFillColor(INK)
     p.c.roundRect(m, y - 6, 20, 20, 5, stroke=0, fill=1)
@@ -210,12 +209,62 @@ def build_pdf(scan: dict, uploads: Path, comparison: dict | None, recommendation
     p.c.setLineWidth(0.9)
     p.c.line(m + 6.5, y + 0.5, m + 13.5, y + 7.5)
     p.text(m + 27, y + 3, "CropPulse", 14, bold=True)
-    p.text(m + 27, y - 7, "Tomato leaf screening and live field monitoring — screening report", 8, color=INK3)
+    p.text(m + 27, y - 7, subtitle, 8, color=INK3)
     p.c.setFont(p.reg, 7.5)
     p.c.setFillColor(INK3)
     p.c.drawRightString(w - m, y + 4, _t(f"Generated {local_time(datetime.now().astimezone().isoformat())}"))
-    p.c.drawRightString(w - m, y - 6, _t(f"Scan {scan['id'][:8]} · plot {scan['plot_id']}"))
-    y -= 26
+    p.c.drawRightString(w - m, y - 6, _t(f"Record {record['id'][:8]} · plot {record['plot_id']}"))
+    return p, y - 26
+
+
+def build_validation_pdf(record: dict, photo: Path | None) -> bytes:
+    """Report for a photo that failed input validation: no disease class, score, heat map or disease advice."""
+    v = record["validation"]
+    p, y = _page("CropPulse input validation report", "Tomato leaf screening and live field monitoring — input validation report", record)
+    m, w = p.m, p.w
+    p.rule(y)
+    y -= 12
+    size = 62 * mm
+    if photo and photo.exists():
+        p.image(photo, m, y - size, size, "Submitted photo")
+    rx = m + size + 8 * mm
+    rw = w - m - rx
+    ry = y - 8
+    p.text(rx, ry, "INPUT VALIDATION", 7, bold=True, color=INK3)
+    ry -= 18
+    p.text(rx, ry, v["title"], 17, bold=True)
+    ry -= 16
+    ry = p.wrap(rx, ry, v["message"], rw, size=9.5, leading=12.5, color=INK)
+    ry -= 4
+    for r in v["reasons"]:
+        ry = p.wrap(rx, ry, f"Reason: {r}", rw, size=8.5)
+    ry -= 4
+    ry = p.wrap(rx, ry, "No disease prediction, score, attention map or disease recommendation is reported for this photo.", rw, size=8.5, bold=True)
+    if v["original_result_preserved"]:
+        ry = p.wrap(rx, ry - 2, "This scan has a stored model result that did not pass the current input check. The original record is "
+                    "preserved in the database and is not shown.", rw, size=8)
+    ry -= 6
+    for k, val in [("Submitted", local_time(record["created_at"])), ("Checked", local_time(v["checked_at"])),
+                   ("Validator", v["validator_version"] or "not checked")]:
+        p.text(rx, ry, k, 7, bold=True, color=INK3)
+        ry = p.wrap(rx, ry - 9, val, rw, size=7.5, leading=9, max_lines=2) - 3
+    y = min(y - size - 22, ry - 6)
+    p.rule(y)
+    y -= 16
+    p.text(m, y, "How to retake the photo", 10, bold=True)
+    y -= 14
+    for i, step in enumerate(v["instructions"], 1):
+        y = p.wrap(m, y, f"{i}. {step}", w - 2 * m, size=9, color=INK)
+    y -= 6
+    p.wrap(m, y, "Input checks are automatic and can be wrong: a genuine tomato leaf may be rejected, especially if photographed in the field.",
+           w - 2 * m, size=8)
+    p.text(m, m - 2, "Screening aid — not a diagnosis.", 7, color=INK3)
+    return p.finish()
+
+
+def build_pdf(scan: dict, uploads: Path, comparison: dict | None, recommendation: dict) -> bytes:
+    p, y = _page("CropPulse leaf screening report", "Tomato leaf screening and live field monitoring — screening report", scan)
+    m, w = p.m, p.w
     sim = (comparison or {}).get("after", {}).get("source") == "simulated" or (scan.get("snapshot") or {}).get("source") == "simulated"
     x = m
     if sim:
@@ -266,7 +315,7 @@ def build_pdf(scan: dict, uploads: Path, comparison: dict | None, recommendation
     if scan.get("reference_label"):
         ry = p.wrap(rx, ry - 2, f"Reference label (held-out sample, revealed): {scan['reference_label']}", rw, size=8, bold=True)
     ry -= 4
-    for k, v in [("Model version", scan["model"]["version"]), ("CPU inference", f"{scan['inference_ms']:.0f} ms"),
+    for k, v in [("Model version", scan["model"]["version"]), ("Input check", scan["validation"]["title"]), ("CPU inference", f"{scan['inference_ms']:.0f} ms"),
                  ("Scanned", local_time(scan["created_at"]))]:
         p.text(rx, ry, k, 7, bold=True, color=INK3)
         ry = p.wrap(rx, ry - 9, v, rw, size=7.5, leading=9, color=INK2, max_lines=3) - 3

@@ -149,3 +149,17 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
   schema with the models, makes a verified backup in `data/backups/`, applies additive changes in one transaction, refuses anything unsafe.
 - `check.ps1` now checks the real application database (read-only) and rehearses the upgrade on a copy.
 - New required columns need a plain default in the model; `tests/backend/test_migrations.py` upgrades a frozen Phase 0 schema.
+
+### Phase 9.1 — input validation and OOD detection (2026-12-23, verified)
+- Cause: a banana leaf scored Early blight 1.000 because no step checked the crop and the disease model must choose one of four tomato classes.
+- `croppulse_ml/validator/` (data, train, runtime, report): quality → leaf → tomato → domain distance → uncertainty → existing disease model.
+  Eight methods compared; classifier + nearest-neighbour distance chosen on validation data. Disease checkpoints unchanged.
+- Test: unsupported accepted 29/1737 (1.7%), unseen crops 11/848, banana 0/304, mango 0/246, potato 15/136; supported leaves rejected 9/298 (3.0%);
+  AUROC 0.990; field tomato accepted 4/831 (unseen source 0/346). Median added CPU time 52 ms. Full tables: `docs/input-validation.md`.
+- Known weakness: 100/208 (48%) tomato leaves with unsupported diseases still pass and get one of the four classes.
+- The first build was scored on test data, then corrected (skipped files, threshold search, field-photo coverage) and rescored; documented there.
+- `image_checks` table added by the automatic migration after a verified backup. Existing scans re-checked, stored results unchanged. The user's banana
+  upload is a separate regression check: now "Unsupported crop".
+- Rejected photos expose no disease output in API, scan, compare, history or PDF (tested, including scans made before validation existed).
+- Plot selection: one selected plot with one pinned scan per plot; header, scan, compare, history and scenario controls agree.
+- Verification: pytest 106 passed; Playwright 33 passed (3 viewports); check.ps1 17/17 offline.

@@ -175,6 +175,31 @@ class Scan(Base):
     snapshot_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("snapshots.id"), nullable=True)
 
 
+class ImageCheck(Base):
+    """One input-validation outcome. Separate from ``Scan`` so model results are never altered by it.
+
+    ``scan_id`` is empty for rejected uploads (no disease result was computed). A scan
+    can have several checks, one per validator version; the latest one counts.
+    """
+
+    __tablename__ = "image_checks"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    plot_id: Mapped[str] = mapped_column(String(32), index=True)
+    origin: Mapped[str] = mapped_column(String(16))
+    sample_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    scan_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("scans.id"), nullable=True, index=True)
+    image_file: Mapped[str | None] = mapped_column(String(80), nullable=True)  # empty if the file was unreadable
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    state: Mapped[str] = mapped_column(String(24))
+    stage: Mapped[str] = mapped_column(String(24))
+    reasons: Mapped[list] = mapped_column(JSONText)
+    measurements: Mapped[dict] = mapped_column(JSONText)
+    validator_version: Mapped[str] = mapped_column(String(120))
+    validation_ms: Mapped[float] = mapped_column(Float, default=0.0)
+
+
 class Comparison(Base):
     __tablename__ = "comparisons"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)

@@ -20,7 +20,7 @@
 
 A screening aid for **one tomato leaf per photo**, to prioritise in-person inspection together with plot sensor readings. Not a diagnosis; not for treatment decisions; confirm with an agronomist or extension officer.
 
-**Out of scope:** other crops, other tomato diseases or pests, whole plants or canopies, fruit, multiple leaves per photo, severity estimation, and any automated pesticide or irrigation action. Every photo receives scores for the four classes — including photos that are not tomato leaves — so out-of-scope photos can still get confident-looking scores.
+**Out of scope:** other crops, other tomato diseases or pests, whole plants or canopies, fruit, multiple leaves per photo, severity estimation, and any automated pesticide or irrigation action. On its own this model gives every photo confident-looking scores for the four classes, including photos that are not tomato leaves. The app therefore runs an input validator first and scores only photos verified as supported tomato leaves; its measured errors are in [input-validation.md](input-validation.md).
 
 ## Data
 
@@ -62,7 +62,7 @@ The mask is heuristic (not a lesion annotation) and can miss parts of very dark 
 
 - **Domain shift:** lab photos only; accuracy on field photos is unknown and expected to be lower.
 - **Small pilot sample:** {{N}} test images from {{GROUPS}} leaves; intervals resample leaf groups but are likely optimistic; McNemar treats images as independent.
-- **Closed set:** four classes; no "not a tomato leaf" class; other diseases will be forced into one of the four.
+- **Closed set:** four classes; no "not a tomato leaf" class; other diseases will be forced into one of the four. The separate input validator reduces both problems but does not remove them.
 - **Scores are not probabilities;** calibration is imperfect (see ECE).
 - **Grad-CAM is coarse** and shows influence, not damaged tissue.
 - **Sensor thresholds are illustrative** and sensor data in the demo is simulated.

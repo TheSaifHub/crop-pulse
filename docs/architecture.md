@@ -57,6 +57,7 @@ flowchart LR
 | Concern | Decision | Why |
 |---|---|---|
 | Deployment | One FastAPI process serves `/api/*` and the built SPA (refresh-safe catch-all) | One command to demo, works offline, no CORS |
+| Input validation | Quality limits, then a small classifier plus nearest-neighbour distance on frozen MobileNetV3-Small features, before the disease model; outcomes in `image_checks`, separate from `scans` | Softmax confidence cannot recognise unsupported photos; see [input-validation.md](input-validation.md) |
 | Storage | SQLite in WAL mode, all timestamps UTC, shown in local time with offset | Zero setup; concurrent reads during writes |
 | Image evidence | Prediction stored once with model version; never recomputed or altered by sensor data | Comparisons and reports stay truthful |
 | Sensor evidence | Snapshot frozen at scan time; comparisons freeze a second snapshot | "Same leaf, different conditions" without mutating history |

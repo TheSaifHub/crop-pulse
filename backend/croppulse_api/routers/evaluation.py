@@ -35,6 +35,9 @@ def evaluation(state: AppState = Depends(get_state)) -> dict:
         research = json.loads(r.read_text(encoding="utf-8"))
         research.get("attention", {}).pop("per_image", None)  # large; not needed by the UI
         out["research"] = research
+    v = state.settings.artifacts_dir / "validator" / "results.json"
+    if v.exists():
+        out["validator"] = json.loads(v.read_text(encoding="utf-8"))
     for arch in out.get("models", {}):
         h = state.settings.artifacts_dir / "models" / f"{arch}_history.json"
         if h.exists():

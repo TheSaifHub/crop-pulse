@@ -538,3 +538,6 @@ button, input, select { font: inherit; color: inherit; }
   .ci-axis { display: none; }
   .mc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.retake { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 4px; }
+.vtable-wrap { overflow-x: auto; }

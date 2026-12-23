@@ -15,7 +15,9 @@ from .db import Comparison, Scan, Snapshot, utcnow
 from .plots import plot_name
 from .recommend import recommend
 from .sensors import scan_brief, sensor_state, take_snapshot
+from .scans import NotValidated, require_supported
 from .state import AppState
+from .validation import is_supported
 
 
 class CompareError(Exception):
@@ -28,7 +30,15 @@ def _snap_view(snap: Snapshot) -> dict:
     return {"id": snap.id, "taken_at": snap.taken_at.isoformat(), **snap.payload}
 
 
+def _require_supported(session: Session, scan: Scan) -> None:
+    try:
+        require_supported(session, scan)
+    except NotValidated as exc:
+        raise CompareError(409, str(exc)) from None
+
+
 def live_view(state: AppState, session: Session, scan: Scan) -> dict:
+    _require_supported(session, scan)
     if not scan.snapshot_id:
         raise CompareError(409, "This scan has no sensor snapshot to compare against.")
     before = session.get(Snapshot, scan.snapshot_id)
@@ -43,6 +53,7 @@ def live_view(state: AppState, session: Session, scan: Scan) -> dict:
 
 
 def save(state: AppState, session: Session, scan: Scan) -> Comparison:
+    _require_supported(session, scan)
     if not scan.snapshot_id:
         raise CompareError(409, "This scan has no sensor snapshot to compare against.")
     before = session.get(Snapshot, scan.snapshot_id)
@@ -60,12 +71,18 @@ def save(state: AppState, session: Session, scan: Scan) -> Comparison:
 def serialize(session: Session, cmp: Comparison) -> dict:
     before = session.get(Snapshot, cmp.before_snapshot_id)
     after = session.get(Snapshot, cmp.after_snapshot_id)
+    before_rec, after_rec = cmp.before_recommendation, cmp.after_recommendation
+    withheld = not is_supported(session, session.get(Scan, cmp.scan_id))
+    if withheld:  # the stored advice quotes a disease result that failed validation: show sensor evidence only
+        name = plot_name(before.plot_id)
+        before_rec, after_rec = recommend(None, before.payload, name), recommend(None, after.payload, name)
     return {
         "id": cmp.id,
         "created_at": cmp.created_at.isoformat(),
         "scan_id": cmp.scan_id,
-        "before": {**_snap_view(before), "recommendation": cmp.before_recommendation},
-        "after": {**_snap_view(after), "recommendation": cmp.after_recommendation},
+        "before": {**_snap_view(before), "recommendation": before_rec},
+        "after": {**_snap_view(after), "recommendation": after_rec},
+        "withheld": withheld,
         "report_url": f"/api/comparisons/{cmp.id}/report.pdf",
     }
 

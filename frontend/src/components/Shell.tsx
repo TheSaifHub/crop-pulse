@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Activity, BarChart3, Bell, History, ScanLine, SplitSquareHorizontal } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { useApp } from "../lib/context";
@@ -23,6 +23,14 @@ function titleFor(path: string) {
 export function Shell() {
   const { pathname } = useLocation();
   const { plotId, setPlotId } = useApp();
+  const navigate = useNavigate();
+  // An open scan belongs to one plot. Switching plot leaves it for the new plot's own scan.
+  const selectPlot = (id: string) => {
+    if (id === plotId) return;
+    setPlotId(id);
+    const open = pathname.match(/^\/(scan|compare)\/./);
+    if (open) navigate(`/${open[1]}`);
+  };
   const plots = usePlots();
   const model = useModelStatus();
   const plot = plots.data?.plots.find((p) => p.id === plotId);
@@ -71,7 +79,7 @@ export function Shell() {
             {plots.data && (
               <div className="seg" role="group" aria-label="Active plot">
                 {plots.data.plots.map((p) => (
-                  <button key={p.id} aria-pressed={p.id === plotId} onClick={() => setPlotId(p.id)}>
+                  <button key={p.id} aria-pressed={p.id === plotId} onClick={() => selectPlot(p.id)}>
                     {p.name}
                     {p.active_alerts.length > 0 && <span className="seg-dot" aria-label="has active alert" />}
                   </button>

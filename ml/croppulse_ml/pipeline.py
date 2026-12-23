@@ -1,6 +1,6 @@
 """End-to-end preparation: ``python -m croppulse_ml.pipeline --profile quick``.
 
-data -> train (both architectures) -> evaluate -> research analyses -> results sheet.
+data -> train (both architectures) -> evaluate -> research analyses -> input validator -> results sheet.
 Resumable: valid cached artifacts are reused (downloads, features, checkpoints whose
 dataset fingerprint matches, evaluation newer than its checkpoints). ``--retrain``
 forces training; ``--fresh-features`` drops the MobileNet feature cache first.
@@ -55,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--retrain", action="store_true")
     ap.add_argument("--fresh-features", action="store_true")
     ap.add_argument("--skip-research", action="store_true")
+    ap.add_argument("--rebuild-validator", action="store_true")
     args = ap.parse_args(argv)
     t0 = time.time()
     paths = ProfilePaths(args.profile)
@@ -97,6 +98,15 @@ def main(argv: list[str] | None = None) -> int:
             run("croppulse_ml.research", "--profile", args.profile)
         else:
             log("research analyses are current; reusing")
+    from .validator.runtime import FILE_NAME
+
+    v_results = paths.base / "validator" / "results.json"
+    v_ok = (paths.models_dir / FILE_NAME).exists() and v_results.exists()
+    if args.rebuild_validator or not v_ok:
+        log("input validator: downloads about 1.45 GB of openly licensed images on first use")
+        run("croppulse_ml.validator.train", "--profile", args.profile)
+    else:
+        log("input validator present; reusing")
     run("croppulse_ml.report", "--profile", args.profile)
     log(f"done in {(time.time() - t0) / 60:.1f} min. Next: .\\check.ps1 -Profile {args.profile}")
     return 0

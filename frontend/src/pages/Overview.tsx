@@ -97,9 +97,9 @@ export default function OverviewPage() {
           </div>
         </section>
         <section className="card card-pad" aria-label="Demo controls">
-          <ScenarioControl plotId="gh-a" />
+          <ScenarioControl plotId={plotId} />
           <p className="tiny faint" style={{ marginTop: 10 }}>
-            Greenhouse B stays under normal simulated conditions for comparison. Controls change simulated readings only — never image scores.
+            Applies to {plot.name} only, the plot selected at the top. Controls change simulated readings only — never image scores.
           </p>
           <div className="demo-reset"><ResetSession /></div>
         </section>

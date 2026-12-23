@@ -1,0 +1,257 @@
+{
+  "seed": 42,
+  "sources": {
+    "plantvillage": {
+      "title": "PlantVillage (color images, published training list only)",
+      "licence": "CC BY-SA 3.0",
+      "url": "https://github.com/spMohanty/PlantVillage-Dataset"
+    },
+    "plantdoc": {
+      "title": "PlantDoc (Singh et al., 2020)",
+      "licence": "CC BY 4.0",
+      "url": "https://github.com/pratikkayal/PlantDoc-Dataset"
+    },
+    "tomato_field": {
+      "title": "Tomato leaf diseases (Mendeley Data 93h9p62kg4, v1)",
+      "licence": "CC BY 4.0",
+      "url": "https://data.mendeley.com/datasets/93h9p62kg4"
+    },
+    "tomato_pakistan": {
+      "title": "Tomato Leaf Disease Classification Dataset in Pakistan (Mendeley Data 3mbnb82mxd)",
+      "licence": "CC BY 4.0",
+      "url": "https://data.mendeley.com/datasets/3mbnb82mxd"
+    },
+    "banana_lsd": {
+      "title": "BananaLSD, OriginalSet only (Mendeley Data 9tb7k297ff, v1)",
+      "licence": "CC BY 4.0",
+      "url": "https://data.mendeley.com/datasets/9tb7k297ff"
+    },
+    "mango_mld24": {
+      "title": "MLD24 mango leaf disease (Mendeley Data 6dvpywm2m2, v1)",
+      "licence": "CC BY 4.0",
+      "url": "https://data.mendeley.com/datasets/6dvpywm2m2"
+    },
+    "caltech101": {
+      "title": "Caltech-101 (Li et al., 2022, CaltechDATA mzrjq-6wc02)",
+      "licence": "CC BY 4.0",
+      "url": "https://data.caltech.edu/records/mzrjq-6wc02"
+    }
+  },
+  "images": 7358,
+  "downloaded_bytes": 1445107743,
+  "fingerprint": "72cfe8ac7f152172711b24d8cbdf6e4aa8cdb9c2da14f5ed98544a560c4e0616",
+  "counts": [
+    {
+      "split": "test",
+      "role": "not_leaf",
+      "source": "caltech101",
+      "n": 445
+    },
+    {
+      "split": "test",
+      "role": "other_leaf",
+      "source": "banana_lsd",
+      "n": 304
+    },
+    {
+      "split": "test",
+      "role": "other_leaf",
+      "source": "mango_mld24",
+      "n": 246
+    },
+    {
+      "split": "test",
+      "role": "other_leaf",
+      "source": "plantdoc",
+      "n": 250
+    },
+    {
+      "split": "test",
+      "role": "other_leaf",
+      "source": "plantvillage",
+      "n": 492
+    },
+    {
+      "split": "test",
+      "role": "tomato_field",
+      "source": "plantdoc",
+      "n": 61
+    },
+    {
+      "split": "test",
+      "role": "tomato_field",
+      "source": "tomato_field",
+      "n": 424
+    },
+    {
+      "split": "test",
+      "role": "tomato_field",
+      "source": "tomato_pakistan",
+      "n": 346
+    },
+    {
+      "split": "test",
+      "role": "tomato_other_condition",
+      "source": "plantvillage",
+      "n": 208
+    },
+    {
+      "split": "test",
+      "role": "tomato_supported",
+      "source": "plantvillage",
+      "n": 298
+    },
+    {
+      "split": "train",
+      "role": "not_leaf",
+      "source": "caltech101",
+      "n": 521
+    },
+    {
+      "split": "train",
+      "role": "other_leaf",
+      "source": "plantdoc",
+      "n": 515
+    },
+    {
+      "split": "train",
+      "role": "other_leaf",
+      "source": "plantvillage",
+      "n": 737
+    },
+    {
+      "split": "train",
+      "role": "tomato_field",
+      "source": "plantdoc",
+      "n": 239
+    },
+    {
+      "split": "train",
+      "role": "tomato_field",
+      "source": "tomato_field",
+      "n": 108
+    },
+    {
+      "split": "train",
+      "role": "tomato_other_condition",
+      "source": "plantvillage",
+      "n": 346
+    },
+    {
+      "split": "train",
+      "role": "tomato_supported",
+      "source": "plantvillage",
+      "n": 392
+    },
+    {
+      "split": "val",
+      "role": "not_leaf",
+      "source": "caltech101",
+      "n": 220
+    },
+    {
+      "split": "val",
+      "role": "other_leaf",
+      "source": "plantdoc",
+      "n": 262
+    },
+    {
+      "split": "val",
+      "role": "other_leaf",
+      "source": "plantvillage",
+      "n": 363
+    },
+    {
+      "split": "val",
+      "role": "tomato_field",
+      "source": "plantdoc",
+      "n": 86
+    },
+    {
+      "split": "val",
+      "role": "tomato_field",
+      "source": "tomato_field",
+      "n": 83
+    },
+    {
+      "split": "val",
+      "role": "tomato_other_condition",
+      "source": "plantvillage",
+      "n": 117
+    },
+    {
+      "split": "val",
+      "role": "tomato_supported",
+      "source": "plantvillage",
+      "n": 295
+    }
+  ],
+  "crops_per_split": {
+    "test": {
+      "apple": 69,
+      "banana": 304,
+      "cherry": 124,
+      "corn": 70,
+      "flowering plants (not leaves)": 56,
+      "grape": 68,
+      "mango": 246,
+      "object": 232,
+      "orange": 11,
+      "pepper": 41,
+      "potato": 136,
+      "raspberry": 87,
+      "soybean": 87,
+      "squash": 17,
+      "strawberry": 32,
+      "tomato": 1337,
+      "unrelated photograph": 157
+    },
+    "val": {
+      "apple": 79,
+      "blueberry": 78,
+      "corn": 76,
+      "grape": 67,
+      "object": 146,
+      "orange": 9,
+      "peach": 117,
+      "pepper": 47,
+      "potato": 95,
+      "squash": 23,
+      "strawberry": 34,
+      "tomato": 581,
+      "unrelated photograph": 74
+    },
+    "train": {
+      "apple": 244,
+      "corn": 250,
+      "grape": 207,
+      "object": 366,
+      "orange": 32,
+      "pepper": 144,
+      "potato": 192,
+      "squash": 75,
+      "strawberry": 108,
+      "tomato": 1085,
+      "unrelated photograph": 155
+    }
+  },
+  "near_duplicates_removed": {
+    "mango_mld24/test": 74,
+    "tomato_field/test": 62,
+    "banana_lsd/test": 16,
+    "caltech101/test": 7,
+    "plantdoc/test": 10,
+    "plantvillage/test": 8,
+    "tomato_pakistan/test": 14,
+    "plantdoc/val": 42,
+    "plantvillage/val": 15,
+    "tomato_field/val": 21,
+    "caltech101/val": 12,
+    "plantdoc/train": 91,
+    "plantvillage/train": 36,
+    "tomato_field/train": 27,
+    "caltech101/train": 15
+  },
+  "failed_downloads": {},
+  "official_plantvillage_test_used": false
+}

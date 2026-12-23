@@ -5,6 +5,7 @@ import { BookOpen, Cpu, Info, Loader2, ShieldCheck, Terminal, X } from "lucide-r
 import { getJSON } from "../lib/api";
 import { fmtDateTime, fmtPct, fmtScore } from "../lib/format";
 import { ResearchPanels } from "../components/ResearchPanels";
+import { ValidatorPanel, type ValidatorResults } from "../components/ValidatorPanel";
 
 export const SERIES: Record<string, string> = { mobilenet_v3_small: "#2E7D4F", simple_cnn: "#7A5BB5" };
 const SHORT: Record<string, string> = { mobilenet_v3_small: "MobileNetV3-Small", simple_cnn: "Compact CNN" };
@@ -38,6 +39,7 @@ export type EvalResults = {
   models?: Record<string, ModelRes>;
   notes?: string[];
   research?: Record<string, unknown>;
+  validator?: ValidatorResults;
 };
 
 export default function EvaluationPage() {
@@ -152,6 +154,7 @@ function EvalBody({ r }: { r: EvalResults }) {
       </div>
 
       <ReviewTradeoff r={r} archs={archs} split={split} />
+      {r.validator && <ValidatorPanel v={r.validator} />}
       <ResearchPanels r={r} archs={archs} />
 
       <div className="eval-grid">

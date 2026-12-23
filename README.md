@@ -117,8 +117,21 @@ tests/                   pytest (backend, ML, offline); frontend/tests has the P
 
 ## Limitations (short)
 
-Four classes of single tomato leaves only; every photo receives scores for these classes, even a photo that is not a tomato leaf. Trained and evaluated on controlled lab photos; quick-profile figures are pilot figures from a small subset. Grad-CAM is coarse. Sensor data in the demo is simulated. Thresholds are illustrative. See the [model card](docs/model-card.md) for detail.
+Four classes of single tomato leaves only; an input validator rejects most other photos before any disease score is computed, but some unsupported photos can still pass and some valid leaves are rejected (measured rates: [input validation](docs/input-validation.md)). Trained and evaluated on controlled lab photos; quick-profile figures are pilot figures from a small subset. Grad-CAM is coarse. Sensor data in the demo is simulated. Thresholds are illustrative. See the [model card](docs/model-card.md) for detail.
 
 ## Not done (future work)
 
 PlantDoc / field-photo evaluation, physical IoT hardware, INT8 quantization, and running the full training profile.
+
+## Input validation
+
+Every upload, camera photo and tray sample is checked before disease scoring. The result is one of: Supported tomato leaf, Unsupported crop, Invalid image, Poor image quality, or Unable to verify. Anything other than a supported leaf gets no disease class, score, heat map, comparison or disease recommendation.
+
+Field photos of tomato can be uploaded, but normally return *Unable to verify*, because the disease model has only been validated on plain-background photos.
+
+```powershell
+.\prepare.ps1 -Profile quick                      # builds the validator if it is missing (about 1.45 GB of openly licensed images on first use)
+.\prepare.ps1 -Profile quick -RebuildValidator    # refit it
+```
+
+Methods, datasets, licences and measured errors: [docs/input-validation.md](docs/input-validation.md).

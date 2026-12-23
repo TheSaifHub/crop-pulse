@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import type { Scan } from "../lib/types";
+import type { RejectedScan, Scan } from "../lib/types";
 
 export type StageMode = "photo" | "attention" | "split";
 
@@ -67,6 +67,12 @@ export function ImageStage({ scan, mode, opacity }: { scan: Scan; mode: StageMod
       )}
     </svg>
   );
+}
+
+/** Rejected photos are shown plainly: no model crop frame and no heat map. */
+export function PlainPhoto({ scan }: { scan: RejectedScan }) {
+  if (!scan.image_url) return <p className="stage-empty small muted">The file was not a readable image, so no photo was stored.</p>;
+  return <img src={scan.image_url} alt="Submitted photo" className="stage-svg" style={{ objectFit: "contain" }} />;
 }
 
 export function HeatLegend() {

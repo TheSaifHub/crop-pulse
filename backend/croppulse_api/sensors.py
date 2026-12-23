@@ -211,7 +211,11 @@ def scan_brief(scan: Scan | None) -> dict | None:
 
 
 def latest_scan(session: Session, plot_id: str) -> Scan | None:
-    return session.scalar(select(Scan).where(Scan.plot_id == plot_id).order_by(Scan.created_at.desc()).limit(1))
+    """Newest scan whose photo passed input validation; rejected photos never drive recommendations."""
+    from .validation import is_supported
+
+    rows = session.scalars(select(Scan).where(Scan.plot_id == plot_id).order_by(Scan.created_at.desc()))
+    return next((s for s in rows if is_supported(session, s)), None)
 
 
 def plot_summaries(state: AppState, session: Session) -> list[dict]:

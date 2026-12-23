@@ -64,6 +64,10 @@ def comparison_report(comparison_id: str, download: bool = False, state: AppStat
     if not c:
         raise HTTPException(404, "Comparison not found")
     scan = _scan(session, c.scan_id)
+    try:
+        scan_svc.require_supported(session, scan)
+    except scan_svc.NotValidated as exc:
+        raise HTTPException(409, str(exc)) from None
     data = scan_svc.serialize_scan(state, session, scan)
     cmp = cmp_svc.serialize(session, c)
     pdf = build_pdf(data, state.settings.uploads_dir, cmp, c.after_recommendation)

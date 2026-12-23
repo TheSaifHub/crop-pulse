@@ -11,6 +11,8 @@ import { ReviewChip, SourceBadge } from "../components/StatusChips";
 import { ScenarioControl } from "../components/ScenarioControl";
 import { RecommendationView } from "../components/Recommendation";
 import { RuleDots } from "../components/MetricCard";
+import { ValidationPanel } from "../components/ValidationResult";
+import { usePlots } from "../lib/live";
 import { useToast } from "../components/Toasts";
 
 type Side = Snapshot & { recommendation: Recommendation };
@@ -25,26 +27,31 @@ const ROWS: { key: "temperature_c" | "humidity_pct" | "soil_moisture_pct"; label
 
 export default function ComparePage() {
   const { scanId: routeId } = useParams();
-  const { scanId: ctxId, setScanId } = useApp();
-  const id = routeId ?? ctxId ?? undefined;
+  const { scanId: ctxId, pinScan, plotId } = useApp();
+  const plots = usePlots();
+  const plot = plots.data?.plots.find((p) => p.id === plotId);
+  // An explicit link wins; otherwise the selected plot's pinned scan, else its latest supported scan.
+  const id = routeId ?? ctxId ?? plot?.latest_scan?.id ?? undefined;
   const navigate = useNavigate();
   const scan = useScan(id);
   const qc = useQueryClient();
   const toast = useToast();
+  const opened = scan.data;
+  const supported = opened?.kind === "scan";
   useEffect(() => {
-    if (routeId && routeId !== ctxId) setScanId(routeId);
-  }, [routeId, ctxId, setScanId]);
+    if (routeId && opened?.id === routeId) pinScan({ id: opened.id, plot_id: opened.plot_id });
+  }, [routeId, opened?.id, opened?.plot_id, pinScan]);
 
   const live = useQuery({
     queryKey: ["compare-live", id],
     queryFn: () => getJSON<Live>(`/api/compare/live?scan_id=${id}`),
-    enabled: !!id && !!scan.data,
+    enabled: !!id && supported,
     refetchInterval: 4000,
   });
   const saved = useQuery({
     queryKey: ["comparisons", id],
     queryFn: () => getJSON<{ comparisons: Saved[] }>(`/api/comparisons?scan_id=${id}`),
-    enabled: !!id,
+    enabled: !!id && supported,
   });
   const save = useMutation({
     mutationFn: () => postJSON<Saved>("/api/comparisons", { scan_id: id }),
@@ -72,12 +79,25 @@ export default function ComparePage() {
   if (!id || scan.isError)
     return (
       <div className="empty" style={{ maxWidth: 640 }}>
-        <h2>No scan pinned</h2>
+        <h2>No scan pinned{plot ? ` in ${plot.name}` : ""}</h2>
         <p className="small muted">Compare conditions keeps one leaf scan fixed while the simulated sensor readings change. Analyse a leaf first.</p>
         <button className="btn primary" onClick={() => navigate("/scan")}><ScanLine size={16} aria-hidden="true" /> Go to Leaf scan</button>
       </div>
     );
-  const s = scan.data;
+  if (opened?.kind === "rejected")
+    return (
+      <div className="stack" style={{ maxWidth: 640 }}>
+        <div className="card card-pad">
+          <h2>Comparison unavailable</h2>
+          <p className="small muted" style={{ marginBottom: 14 }}>
+            Conditions are compared only for photos verified as a supported tomato leaf.{" "}
+            {plot?.latest_scan && <Link to={`/compare/${plot.latest_scan.id}`}>Open the latest supported scan in {plot.name}</Link>}
+          </p>
+          <ValidationPanel scan={opened} />
+        </div>
+      </div>
+    );
+  const s = opened;
   const l = live.data;
   const lastSaved = saved.data?.comparisons[0];
 
@@ -92,7 +112,7 @@ export default function ComparePage() {
             </div>
             <div className="pinned-body">
               <div className="row wrap" style={{ gap: 8 }}>
-                <span className="upper"><Lock size={11} aria-hidden="true" style={{ verticalAlign: -1 }} /> Pinned scan · image evidence frozen</span>
+                <span className="upper"><Lock size={11} aria-hidden="true" style={{ verticalAlign: -1 }} /> Pinned scan{s && plots.data ? ` · ${plots.data.plots.find((p) => p.id === s.plot_id)?.name}` : ""} · image evidence frozen</span>
               </div>
               <div className="row wrap" style={{ gap: 10, alignItems: "baseline" }}>
                 <span className="pinned-label">{s.predicted_label}</span>
@@ -109,7 +129,7 @@ export default function ComparePage() {
           </>
         ) : <div className="skeleton" style={{ height: 120, width: "100%" }} />}
         <div className="pinned-controls">
-          <ScenarioControl plotId={s?.plot_id ?? "gh-a"} compact />
+          <ScenarioControl plotId={s?.plot_id ?? plotId} compact />
         </div>
       </section>
 

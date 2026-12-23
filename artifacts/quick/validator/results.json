@@ -1,0 +1,1474 @@
+{
+  "version": "input-validator/quick/20261223T141659Z-72cfe8",
+  "created_at": "20261223T141659Z",
+  "profile": "quick",
+  "selected_method": "head+knn",
+  "max_false_rejection": 0.05,
+  "thresholds": {
+    "supported": 0.07218425340886404,
+    "distance": 0.20254468665901204,
+    "other_leaf": 0.5,
+    "not_leaf": 0.5
+  },
+  "quality_limits": {
+    "sharpness_min": 47.90288314819336,
+    "contrast_min": 15.133792400360107,
+    "brightness_min": 32.07112665176392,
+    "brightness_max": 205.179867553711
+  },
+  "classifier": {
+    "C": 0.01,
+    "val_balanced_log_loss": 0.2913117657236483
+  },
+  "n": {
+    "train": 2858,
+    "val": 1426,
+    "test": 3074
+  },
+  "operating_rule": "Lowest mean false acceptance on validation images (other leaves, non-leaves, field tomato photos and unsupported tomato diseases weighted equally) with at most 5% of supported validation leaves rejected.",
+  "methods": [
+    {
+      "id": "msp",
+      "title": "Softmax confidence (baseline)",
+      "selected": false,
+      "val_far": 0.854403657880581,
+      "val_frr": 0.0474576271186441,
+      "auroc_unsupported": {
+        "point": 0.740320231209406,
+        "lo": 0.7128017139788188,
+        "hi": 0.7679129332761492
+      },
+      "auroc_field_tomato": {
+        "point": 0.7614340287031878,
+        "lo": 0.728139562587325,
+        "hi": 0.7920542283494455
+      },
+      "auroc_other_condition": {
+        "point": 0.8273586732059887,
+        "lo": 0.7873281814661849,
+        "hi": 0.8605200535622096
+      },
+      "false_acceptance": {
+        "k": 1502,
+        "n": 1737,
+        "rate": 0.8647092688543466,
+        "lo": 0.8478169059437717,
+        "hi": 0.8799919883289755
+      },
+      "false_rejection": {
+        "k": 11,
+        "n": 298,
+        "rate": 0.03691275167785235,
+        "lo": 0.020734139769960917,
+        "hi": 0.06487897651354674
+      },
+      "banana_false_acceptance": {
+        "k": 247,
+        "n": 304,
+        "rate": 0.8125,
+        "lo": 0.7648243870280004,
+        "hi": 0.8523761472727568
+      },
+      "field_tomato_accepted": {
+        "k": 771,
+        "n": 831,
+        "rate": 0.927797833935018,
+        "lo": 0.908162045990766,
+        "hi": 0.9434965201372276
+      },
+      "other_condition_accepted": {
+        "k": 178,
+        "n": 208,
+        "rate": 0.8557692307692307,
+        "lo": 0.8015692107020426,
+        "hi": 0.8970659959806865
+      }
+    },
+    {
+      "id": "entropy",
+      "title": "Softmax entropy",
+      "selected": false,
+      "val_far": 0.8009014284860438,
+      "val_frr": 0.0474576271186441,
+      "auroc_unsupported": {
+        "point": 0.7409055959321982,
+        "lo": 0.7141976542909358,
+        "hi": 0.7684457504066643
+      },
+      "auroc_field_tomato": {
+        "point": 0.7603558419951704,
+        "lo": 0.7269463894878815,
+        "hi": 0.7913387686865505
+      },
+      "auroc_other_condition": {
+        "point": 0.8309241094475993,
+        "lo": 0.7908359415332988,
+        "hi": 0.8632405136809499
+      },
+      "false_acceptance": {
+        "k": 1444,
+        "n": 1737,
+        "rate": 0.8313183649971215,
+        "lo": 0.8129808992601145,
+        "hi": 0.8481935579679297
+      },
+      "false_rejection": {
+        "k": 13,
+        "n": 298,
+        "rate": 0.0436241610738255,
+        "lo": 0.02566849515623183,
+        "hi": 0.07319660494925397
+      },
+      "banana_false_acceptance": {
+        "k": 231,
+        "n": 304,
+        "rate": 0.7598684210526315,
+        "lo": 0.7087969758033377,
+        "hi": 0.804453994825713
+      },
+      "field_tomato_accepted": {
+        "k": 741,
+        "n": 831,
+        "rate": 0.8916967509025271,
+        "lo": 0.8687367881465139,
+        "hi": 0.9110518567892442
+      },
+      "other_condition_accepted": {
+        "k": 157,
+        "n": 208,
+        "rate": 0.7548076923076923,
+        "lo": 0.6920704782076816,
+        "hi": 0.8083033860380566
+      }
+    },
+    {
+      "id": "energy",
+      "title": "Energy score",
+      "selected": false,
+      "val_far": 0.7867617596079134,
+      "val_frr": 0.0474576271186441,
+      "auroc_unsupported": {
+        "point": 0.729084319566637,
+        "lo": 0.7029455630126772,
+        "hi": 0.7611475756627372
+      },
+      "auroc_field_tomato": {
+        "point": 0.6589618717644303,
+        "lo": 0.6240699125336177,
+        "hi": 0.6950406440045551
+      },
+      "auroc_other_condition": {
+        "point": 0.8665784718637068,
+        "lo": 0.8360044527620032,
+        "hi": 0.8976155136809499
+      },
+      "false_acceptance": {
+        "k": 1395,
+        "n": 1737,
+        "rate": 0.8031088082901554,
+        "lo": 0.7837479554623379,
+        "hi": 0.8211318911589744
+      },
+      "false_rejection": {
+        "k": 15,
+        "n": 298,
+        "rate": 0.050335570469798654,
+        "lo": 0.030737858593408024,
+        "hi": 0.08137922533405592
+      },
+      "banana_false_acceptance": {
+        "k": 224,
+        "n": 304,
+        "rate": 0.7368421052631579,
+        "lo": 0.6846065595922889,
+        "hi": 0.7831664769303902
+      },
+      "field_tomato_accepted": {
+        "k": 801,
+        "n": 831,
+        "rate": 0.9638989169675091,
+        "lo": 0.9489313925882237,
+        "hi": 0.974597094732006
+      },
+      "other_condition_accepted": {
+        "k": 121,
+        "n": 208,
+        "rate": 0.5817307692307693,
+        "lo": 0.5138059033706985,
+        "hi": 0.6466913738401987
+      }
+    },
+    {
+      "id": "knn",
+      "title": "Nearest-neighbour distance",
+      "selected": false,
+      "val_far": 0.3555434582511506,
+      "val_frr": 0.04406779661016946,
+      "auroc_unsupported": {
+        "point": 0.9429974537600506,
+        "lo": 0.932594334519518,
+        "hi": 0.9518921962961675
+      },
+      "auroc_field_tomato": {
+        "point": 0.987796703252328,
+        "lo": 0.9796406448121855,
+        "hi": 0.9936361745774073
+      },
+      "auroc_other_condition": {
+        "point": 0.605414300464636,
+        "lo": 0.5523921495869902,
+        "hi": 0.6513922947857512
+      },
+      "false_acceptance": {
+        "k": 397,
+        "n": 1737,
+        "rate": 0.22855497985031664,
+        "lo": 0.20941956764919692,
+        "hi": 0.2488884139615367
+      },
+      "false_rejection": {
+        "k": 9,
+        "n": 298,
+        "rate": 0.030201342281879196,
+        "lo": 0.01596866257709059,
+        "hi": 0.0563924698844389
+      },
+      "banana_false_acceptance": {
+        "k": 0,
+        "n": 304,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.012479145118788362
+      },
+      "field_tomato_accepted": {
+        "k": 110,
+        "n": 831,
+        "rate": 0.13237063778580024,
+        "lo": 0.11101132312927489,
+        "hi": 0.15711331272979115
+      },
+      "other_condition_accepted": {
+        "k": 199,
+        "n": 208,
+        "rate": 0.9567307692307693,
+        "lo": 0.9198247599927778,
+        "hi": 0.977071789126942
+      }
+    },
+    {
+      "id": "mahalanobis",
+      "title": "Mahalanobis distance",
+      "selected": false,
+      "val_far": 0.3558458908612755,
+      "val_frr": 0.0474576271186441,
+      "auroc_unsupported": {
+        "point": 0.9444676272057433,
+        "lo": 0.93418534810848,
+        "hi": 0.9528759664313616
+      },
+      "auroc_field_tomato": {
+        "point": 0.9932966669089558,
+        "lo": 0.9883885954498097,
+        "hi": 0.9968991027225225
+      },
+      "auroc_other_condition": {
+        "point": 0.5391229994837378,
+        "lo": 0.48546802400619515,
+        "hi": 0.5845504485028394
+      },
+      "false_acceptance": {
+        "k": 400,
+        "n": 1737,
+        "rate": 0.23028209556706966,
+        "lo": 0.21109079866239988,
+        "hi": 0.25066379176099074
+      },
+      "false_rejection": {
+        "k": 8,
+        "n": 298,
+        "rate": 0.026845637583892617,
+        "lo": 0.013664412568919967,
+        "hi": 0.05207072798162045
+      },
+      "banana_false_acceptance": {
+        "k": 0,
+        "n": 304,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.012479145118788362
+      },
+      "field_tomato_accepted": {
+        "k": 64,
+        "n": 831,
+        "rate": 0.07701564380264742,
+        "lo": 0.060771688074211364,
+        "hi": 0.0971524019567598
+      },
+      "other_condition_accepted": {
+        "k": 201,
+        "n": 208,
+        "rate": 0.9663461538461539,
+        "lo": 0.932174138958779,
+        "hi": 0.9836044427739874
+      }
+    },
+    {
+      "id": "head",
+      "title": "Tomato/leaf classifier",
+      "selected": false,
+      "val_far": 0.1475534516765286,
+      "val_frr": 0.04406779661016946,
+      "auroc_unsupported": {
+        "point": 0.9903598350932912,
+        "lo": 0.9860570180014142,
+        "hi": 0.9937592489558097
+      },
+      "auroc_field_tomato": {
+        "point": 0.9965271888805434,
+        "lo": 0.9933169586250898,
+        "hi": 0.9987827998933928
+      },
+      "auroc_other_condition": {
+        "point": 0.9443243417656171,
+        "lo": 0.925753016907589,
+        "hi": 0.9640528200826018
+      },
+      "false_acceptance": {
+        "k": 58,
+        "n": 1737,
+        "rate": 0.0333909038572251,
+        "lo": 0.025918524056960636,
+        "hi": 0.04292266172352625
+      },
+      "false_rejection": {
+        "k": 7,
+        "n": 298,
+        "rate": 0.02348993288590604,
+        "lo": 0.011423978777923505,
+        "hi": 0.047685169861627845
+      },
+      "banana_false_acceptance": {
+        "k": 0,
+        "n": 304,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.012479145118788362
+      },
+      "field_tomato_accepted": {
+        "k": 15,
+        "n": 831,
+        "rate": 0.018050541516245487,
+        "lo": 0.010968799462725946,
+        "hi": 0.02956775262092681
+      },
+      "other_condition_accepted": {
+        "k": 100,
+        "n": 208,
+        "rate": 0.4807692307692308,
+        "lo": 0.41383504849810515,
+        "hi": 0.5484008862758015
+      }
+    },
+    {
+      "id": "head+knn",
+      "title": "Classifier + nearest neighbour",
+      "selected": true,
+      "val_far": 0.1392741617357002,
+      "val_frr": 0.0474576271186441,
+      "auroc_unsupported": {
+        "point": 0.9902303980093735,
+        "lo": 0.9858226306252006,
+        "hi": 0.9936288459235046
+      },
+      "auroc_field_tomato": {
+        "point": 0.9981061064941568,
+        "lo": 0.9948975924535006,
+        "hi": 0.9997840597969617
+      },
+      "auroc_other_condition": {
+        "point": 0.921286138358286,
+        "lo": 0.8962038590604026,
+        "hi": 0.9429691533298916
+      },
+      "false_acceptance": {
+        "k": 29,
+        "n": 1737,
+        "rate": 0.01669545192861255,
+        "lo": 0.011649287634519204,
+        "hi": 0.023874679623616175
+      },
+      "false_rejection": {
+        "k": 9,
+        "n": 298,
+        "rate": 0.030201342281879196,
+        "lo": 0.01596866257709059,
+        "hi": 0.0563924698844389
+      },
+      "banana_false_acceptance": {
+        "k": 0,
+        "n": 304,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.012479145118788362
+      },
+      "field_tomato_accepted": {
+        "k": 4,
+        "n": 831,
+        "rate": 0.0048134777376654635,
+        "lo": 0.0018733817066217354,
+        "hi": 0.012310865939877914
+      },
+      "other_condition_accepted": {
+        "k": 100,
+        "n": 208,
+        "rate": 0.4807692307692308,
+        "lo": 0.41383504849810515,
+        "hi": 0.5484008862758015
+      }
+    },
+    {
+      "id": "head+mahalanobis",
+      "title": "Classifier + Mahalanobis",
+      "selected": false,
+      "val_far": 0.14247416173570018,
+      "val_frr": 0.0474576271186441,
+      "auroc_unsupported": {
+        "point": 0.9899386815963649,
+        "lo": 0.985545596627681,
+        "hi": 0.9933457264511442
+      },
+      "auroc_field_tomato": {
+        "point": 0.998174755086053,
+        "lo": 0.9948237952172122,
+        "hi": 0.9998669428762952
+      },
+      "auroc_other_condition": {
+        "point": 0.916123515745999,
+        "lo": 0.8892327052142488,
+        "hi": 0.9401313242127001
+      },
+      "false_acceptance": {
+        "k": 31,
+        "n": 1737,
+        "rate": 0.017846862406447898,
+        "lo": 0.012601119095109331,
+        "hi": 0.025220587371464077
+      },
+      "false_rejection": {
+        "k": 8,
+        "n": 298,
+        "rate": 0.026845637583892617,
+        "lo": 0.013664412568919967,
+        "hi": 0.05207072798162045
+      },
+      "banana_false_acceptance": {
+        "k": 0,
+        "n": 304,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.012479145118788362
+      },
+      "field_tomato_accepted": {
+        "k": 3,
+        "n": 831,
+        "rate": 0.0036101083032490976,
+        "lo": 0.001228483631059439,
+        "hi": 0.010560099975699018
+      },
+      "other_condition_accepted": {
+        "k": 100,
+        "n": 208,
+        "rate": 0.4807692307692308,
+        "lo": 0.41383504849810515,
+        "hi": 0.5484008862758015
+      }
+    }
+  ],
+  "false_acceptance": {
+    "all_unsupported": {
+      "k": 29,
+      "n": 1737,
+      "rate": 0.01669545192861255,
+      "lo": 0.011649287634519204,
+      "hi": 0.023874679623616175
+    },
+    "unseen_crops": {
+      "k": 11,
+      "n": 848,
+      "rate": 0.012971698113207548,
+      "lo": 0.007258307115389469,
+      "hi": 0.023077849278005734
+    },
+    "groups": [
+      {
+        "group": "Banana (never seen)",
+        "k": 0,
+        "n": 304,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.012479145118788362,
+        "states": {
+          "supported": 0,
+          "unsupported_crop": 260,
+          "invalid_image": 7,
+          "poor_quality": 35,
+          "unable_to_verify": 2
+        }
+      },
+      {
+        "group": "Mango (never seen)",
+        "k": 0,
+        "n": 246,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.015376142323776345,
+        "states": {
+          "supported": 0,
+          "unsupported_crop": 165,
+          "invalid_image": 2,
+          "poor_quality": 7,
+          "unable_to_verify": 72
+        }
+      },
+      {
+        "group": "Cherry, raspberry, soybean (never seen)",
+        "k": 11,
+        "n": 298,
+        "rate": 0.03691275167785235,
+        "lo": 0.020734139769960917,
+        "hi": 0.06487897651354674,
+        "states": {
+          "supported": 11,
+          "unsupported_crop": 232,
+          "invalid_image": 2,
+          "poor_quality": 24,
+          "unable_to_verify": 29
+        }
+      },
+      {
+        "group": "Potato",
+        "k": 15,
+        "n": 136,
+        "rate": 0.11029411764705882,
+        "lo": 0.06798721903592,
+        "hi": 0.17401230042037907,
+        "states": {
+          "supported": 15,
+          "unsupported_crop": 115,
+          "invalid_image": 0,
+          "poor_quality": 0,
+          "unable_to_verify": 6
+        }
+      },
+      {
+        "group": "Other crops seen in training",
+        "k": 3,
+        "n": 308,
+        "rate": 0.00974025974025974,
+        "lo": 0.003317929655236267,
+        "hi": 0.028241682660760062,
+        "states": {
+          "supported": 3,
+          "unsupported_crop": 281,
+          "invalid_image": 0,
+          "poor_quality": 14,
+          "unable_to_verify": 10
+        }
+      },
+      {
+        "group": "Objects",
+        "k": 0,
+        "n": 232,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.01628889898983046,
+        "states": {
+          "supported": 0,
+          "unsupported_crop": 2,
+          "invalid_image": 219,
+          "poor_quality": 7,
+          "unable_to_verify": 4
+        }
+      },
+      {
+        "group": "Unrelated photographs",
+        "k": 0,
+        "n": 157,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.02388436822314625,
+        "states": {
+          "supported": 0,
+          "unsupported_crop": 2,
+          "invalid_image": 133,
+          "poor_quality": 22,
+          "unable_to_verify": 0
+        }
+      },
+      {
+        "group": "Flowering plants, not leaves",
+        "k": 0,
+        "n": 56,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.06419614448811528,
+        "states": {
+          "supported": 0,
+          "unsupported_crop": 17,
+          "invalid_image": 32,
+          "poor_quality": 2,
+          "unable_to_verify": 5
+        }
+      }
+    ]
+  },
+  "false_rejection": {
+    "k": 9,
+    "n": 298,
+    "rate": 0.030201342281879196,
+    "lo": 0.01596866257709059,
+    "hi": 0.0563924698844389,
+    "states": {
+      "supported": 289,
+      "unsupported_crop": 3,
+      "invalid_image": 0,
+      "poor_quality": 3,
+      "unable_to_verify": 3
+    },
+    "by_class": {
+      "Healthy": {
+        "k": 1,
+        "n": 74,
+        "rate": 0.013513513513513514,
+        "lo": 0.0023894018749393217,
+        "hi": 0.07265530429759565
+      },
+      "Early blight": {
+        "k": 4,
+        "n": 74,
+        "rate": 0.05405405405405406,
+        "lo": 0.021218668760240082,
+        "hi": 0.1309056452312503
+      },
+      "Late blight": {
+        "k": 4,
+        "n": 75,
+        "rate": 0.05333333333333334,
+        "lo": 0.020933088960043124,
+        "hi": 0.1292617320481556
+      },
+      "Leaf mold": {
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.04872554590470005
+      }
+    }
+  },
+  "other_tomato_conditions": {
+    "k": 100,
+    "n": 208,
+    "rate": 0.4807692307692308,
+    "lo": 0.41383504849810515,
+    "hi": 0.5484008862758015,
+    "states": {
+      "supported": 100,
+      "unsupported_crop": 5,
+      "invalid_image": 0,
+      "poor_quality": 7,
+      "unable_to_verify": 96
+    },
+    "by_condition": {
+      "Bacterial_spot": {
+        "k": 17,
+        "n": 35,
+        "rate": 0.4857142857142857,
+        "lo": 0.32993980391252736,
+        "hi": 0.6443146037328837
+      },
+      "Septoria_leaf_spot": {
+        "k": 20,
+        "n": 35,
+        "rate": 0.5714285714285714,
+        "lo": 0.4085712925897337,
+        "hi": 0.7201566691832108
+      },
+      "Spider_mites Two-spotted_spider_mite": {
+        "k": 16,
+        "n": 35,
+        "rate": 0.45714285714285713,
+        "lo": 0.3046577363376085,
+        "hi": 0.6181054865986247
+      },
+      "Target_Spot": {
+        "k": 22,
+        "n": 35,
+        "rate": 0.6285714285714286,
+        "lo": 0.46336640488021064,
+        "hi": 0.7683439263110894
+      },
+      "Tomato_Yellow_Leaf_Curl_Virus": {
+        "k": 6,
+        "n": 34,
+        "rate": 0.17647058823529413,
+        "lo": 0.08348855603569685,
+        "hi": 0.33514067740052156
+      },
+      "Tomato_mosaic_virus": {
+        "k": 19,
+        "n": 34,
+        "rate": 0.5588235294117647,
+        "lo": 0.3945361778918369,
+        "hi": 0.7111675978470325
+      }
+    }
+  },
+  "field_tomato": {
+    "k": 4,
+    "n": 831,
+    "rate": 0.0048134777376654635,
+    "lo": 0.0018733817066217354,
+    "hi": 0.012310865939877914,
+    "states": {
+      "supported": 4,
+      "unsupported_crop": 96,
+      "invalid_image": 1,
+      "poor_quality": 2,
+      "unable_to_verify": 728
+    },
+    "recognised_as_tomato": {
+      "k": 733,
+      "n": 831,
+      "rate": 0.8820697954271961,
+      "lo": 0.8583626149097379,
+      "hi": 0.9022607177080904
+    },
+    "by_source": {
+      "plantdoc": {
+        "accepted": {
+          "k": 2,
+          "n": 61,
+          "rate": 0.03278688524590164,
+          "lo": 0.009037700815687874,
+          "hi": 0.11189700776645692
+        },
+        "disease": {
+          "n": 29,
+          "accuracy_without_validation": {
+            "k": 13,
+            "n": 29,
+            "rate": 0.4482758620689655,
+            "lo": 0.2841291114874579,
+            "hi": 0.6245233293193238
+          },
+          "coverage": {
+            "k": 2,
+            "n": 29,
+            "rate": 0.06896551724137931,
+            "lo": 0.019120864097994433,
+            "hi": 0.21964947595851925
+          },
+          "accuracy_on_accepted": {
+            "k": 1,
+            "n": 2,
+            "rate": 0.5,
+            "lo": 0.09452865480086614,
+            "hi": 0.9054713451991339
+          },
+          "correct_and_shown": {
+            "k": 1,
+            "n": 29,
+            "rate": 0.034482758620689655,
+            "lo": 0.006113056614032261,
+            "hi": 0.1717589106470025
+          },
+          "coverage_after_review": {
+            "k": 0,
+            "n": 29,
+            "rate": 0.0,
+            "lo": 0.0,
+            "hi": 0.11697359446555587
+          },
+          "accuracy_after_review": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "lo": null,
+            "hi": null
+          }
+        }
+      },
+      "tomato_field": {
+        "accepted": {
+          "k": 2,
+          "n": 424,
+          "rate": 0.0047169811320754715,
+          "lo": 0.0012944937889793808,
+          "hi": 0.01703378471409278
+        },
+        "disease": {
+          "n": 255,
+          "accuracy_without_validation": {
+            "k": 74,
+            "n": 255,
+            "rate": 0.2901960784313726,
+            "lo": 0.23793133149666096,
+            "hi": 0.3486884390502681
+          },
+          "coverage": {
+            "k": 1,
+            "n": 255,
+            "rate": 0.00392156862745098,
+            "lo": 0.0006925710794052804,
+            "hi": 0.021875671428754146
+          },
+          "accuracy_on_accepted": {
+            "k": 1,
+            "n": 1,
+            "rate": 1.0,
+            "lo": 0.20654329147389294,
+            "hi": 1.0
+          },
+          "correct_and_shown": {
+            "k": 1,
+            "n": 255,
+            "rate": 0.00392156862745098,
+            "lo": 0.0006925710794052804,
+            "hi": 0.021875671428754146
+          },
+          "coverage_after_review": {
+            "k": 0,
+            "n": 255,
+            "rate": 0.0,
+            "lo": 0.0,
+            "hi": 0.014841509247354365
+          },
+          "accuracy_after_review": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "lo": null,
+            "hi": null
+          }
+        }
+      },
+      "tomato_pakistan": {
+        "accepted": {
+          "k": 0,
+          "n": 346,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.010980969673132068
+        },
+        "disease": {
+          "n": 230,
+          "accuracy_without_validation": {
+            "k": 82,
+            "n": 230,
+            "rate": 0.3565217391304348,
+            "lo": 0.29744253752147487,
+            "hi": 0.4203151240750932
+          },
+          "coverage": {
+            "k": 0,
+            "n": 230,
+            "rate": 0.0,
+            "lo": 0.0,
+            "hi": 0.01642821465470643
+          },
+          "accuracy_on_accepted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "lo": null,
+            "hi": null
+          },
+          "correct_and_shown": {
+            "k": 0,
+            "n": 230,
+            "rate": 0.0,
+            "lo": 0.0,
+            "hi": 0.01642821465470643
+          },
+          "coverage_after_review": {
+            "k": 0,
+            "n": 230,
+            "rate": 0.0,
+            "lo": 0.0,
+            "hi": 0.01642821465470643
+          },
+          "accuracy_after_review": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "lo": null,
+            "hi": null
+          }
+        }
+      }
+    },
+    "disease": {
+      "n": 514,
+      "accuracy_without_validation": {
+        "k": 169,
+        "n": 514,
+        "rate": 0.32879377431906615,
+        "lo": 0.2895819325144877,
+        "hi": 0.3705457976640071
+      },
+      "coverage": {
+        "k": 3,
+        "n": 514,
+        "rate": 0.005836575875486381,
+        "lo": 0.0019868708309421293,
+        "hi": 0.017018168547894952
+      },
+      "accuracy_on_accepted": {
+        "k": 2,
+        "n": 3,
+        "rate": 0.6666666666666666,
+        "lo": 0.2076549551264879,
+        "hi": 0.9385096847238394
+      },
+      "correct_and_shown": {
+        "k": 2,
+        "n": 514,
+        "rate": 0.0038910505836575876,
+        "lo": 0.0010676934110590303,
+        "hi": 0.014075161083442762
+      },
+      "coverage_after_review": {
+        "k": 0,
+        "n": 514,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.007418484725831218
+      },
+      "accuracy_after_review": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "per_class_accuracy_without_validation": {
+      "Healthy": {
+        "k": 0,
+        "n": 139,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.026894126080917603
+      },
+      "Early blight": {
+        "k": 86,
+        "n": 132,
+        "rate": 0.6515151515151515,
+        "lo": 0.566986053230825,
+        "hi": 0.7274745538291624
+      },
+      "Late blight": {
+        "k": 56,
+        "n": 124,
+        "rate": 0.45161290322580644,
+        "lo": 0.36678725804115464,
+        "hi": 0.5393465825866222
+      },
+      "Leaf mold": {
+        "k": 27,
+        "n": 119,
+        "rate": 0.226890756302521,
+        "lo": 0.16087596514594535,
+        "hi": 0.3099873254657042
+      }
+    }
+  },
+  "crop_identification": {
+    "tomato_recognised": {
+      "k": 1230,
+      "n": 1337,
+      "rate": 0.9199700822737472,
+      "lo": 0.9041932796626315,
+      "hi": 0.9333404006766419
+    },
+    "other_input_called_tomato": {
+      "k": 159,
+      "n": 1737,
+      "rate": 0.09153713298791019,
+      "lo": 0.0788620032541083,
+      "hi": 0.10601501255249926
+    }
+  },
+  "end_to_end": {
+    "n": 298,
+    "accuracy_without_validation": {
+      "k": 276,
+      "n": 298,
+      "rate": 0.9261744966442953,
+      "lo": 0.8907563811693936,
+      "hi": 0.950744591526219
+    },
+    "coverage": {
+      "k": 289,
+      "n": 298,
+      "rate": 0.9697986577181208,
+      "lo": 0.9436075301155611,
+      "hi": 0.9840313374229095
+    },
+    "accuracy_on_accepted": {
+      "k": 267,
+      "n": 289,
+      "rate": 0.9238754325259516,
+      "lo": 0.8874356262471805,
+      "hi": 0.9491941422010182
+    },
+    "correct_and_shown": {
+      "k": 267,
+      "n": 298,
+      "rate": 0.8959731543624161,
+      "lo": 0.8561248977335947,
+      "hi": 0.9257421477631163
+    },
+    "coverage_after_review": {
+      "k": 235,
+      "n": 298,
+      "rate": 0.7885906040268457,
+      "lo": 0.7387082105314255,
+      "hi": 0.831127093813635
+    },
+    "accuracy_after_review": {
+      "k": 232,
+      "n": 235,
+      "rate": 0.9872340425531915,
+      "lo": 0.9631452712768571,
+      "hi": 0.9956491765915207
+    }
+  },
+  "undeserved_disease_results": {
+    "before": {
+      "k": 1945,
+      "n": 1945,
+      "rate": 1.0,
+      "lo": 0.9980287777108204,
+      "hi": 0.9999999999999999
+    },
+    "after": {
+      "k": 129,
+      "n": 1945,
+      "rate": 0.06632390745501285,
+      "lo": 0.05609731569930494,
+      "hi": 0.07826024317053855
+    }
+  },
+  "quality_stress": [
+    {
+      "condition": "Blur, radius 2 px",
+      "flagged_poor_quality": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "rejected_for_any_reason": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "disease_model_error_if_scored": {
+        "k": 30,
+        "n": 100,
+        "rate": 0.3,
+        "lo": 0.21894753866228117,
+        "hi": 0.39585038432811953
+      }
+    },
+    {
+      "condition": "Blur, radius 4 px",
+      "flagged_poor_quality": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "rejected_for_any_reason": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "disease_model_error_if_scored": {
+        "k": 57,
+        "n": 100,
+        "rate": 0.57,
+        "lo": 0.4721521169586435,
+        "hi": 0.6626686099947162
+      }
+    },
+    {
+      "condition": "Blur, radius 8 px",
+      "flagged_poor_quality": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "rejected_for_any_reason": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "disease_model_error_if_scored": {
+        "k": 73,
+        "n": 100,
+        "rate": 0.73,
+        "lo": 0.6356769977376873,
+        "hi": 0.8073053908233518
+      }
+    },
+    {
+      "condition": "Very dark (12% brightness)",
+      "flagged_poor_quality": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "rejected_for_any_reason": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "disease_model_error_if_scored": {
+        "k": 30,
+        "n": 100,
+        "rate": 0.3,
+        "lo": 0.21894753866228117,
+        "hi": 0.39585038432811953
+      }
+    },
+    {
+      "condition": "Overexposed (3x)",
+      "flagged_poor_quality": {
+        "k": 99,
+        "n": 100,
+        "rate": 0.99,
+        "lo": 0.9455124752390653,
+        "hi": 0.9982326134344526
+      },
+      "rejected_for_any_reason": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "disease_model_error_if_scored": {
+        "k": 38,
+        "n": 100,
+        "rate": 0.38,
+        "lo": 0.2909744920013438,
+        "hi": 0.47790426179289663
+      }
+    },
+    {
+      "condition": "Low contrast (8%)",
+      "flagged_poor_quality": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "rejected_for_any_reason": {
+        "k": 100,
+        "n": 100,
+        "rate": 1.0,
+        "lo": 0.9630051925239981,
+        "hi": 0.9999999999999999
+      },
+      "disease_model_error_if_scored": {
+        "k": 21,
+        "n": 100,
+        "rate": 0.21,
+        "lo": 0.14165549531645788,
+        "hi": 0.2998014930196232
+      }
+    }
+  ],
+  "latency": {
+    "validator_median_ms": 52.33415000839159,
+    "validator_p95_ms": 71.85520996572447,
+    "disease_model_median_ms": 52.065049938391894,
+    "samples": 60,
+    "torch_threads": 10
+  },
+  "serving_agreement": {
+    "same_state": 70,
+    "n": 70
+  },
+  "data": {
+    "counts": [
+      {
+        "split": "test",
+        "role": "not_leaf",
+        "source": "caltech101",
+        "n": 445
+      },
+      {
+        "split": "test",
+        "role": "other_leaf",
+        "source": "banana_lsd",
+        "n": 304
+      },
+      {
+        "split": "test",
+        "role": "other_leaf",
+        "source": "mango_mld24",
+        "n": 246
+      },
+      {
+        "split": "test",
+        "role": "other_leaf",
+        "source": "plantdoc",
+        "n": 250
+      },
+      {
+        "split": "test",
+        "role": "other_leaf",
+        "source": "plantvillage",
+        "n": 492
+      },
+      {
+        "split": "test",
+        "role": "tomato_field",
+        "source": "plantdoc",
+        "n": 61
+      },
+      {
+        "split": "test",
+        "role": "tomato_field",
+        "source": "tomato_field",
+        "n": 424
+      },
+      {
+        "split": "test",
+        "role": "tomato_field",
+        "source": "tomato_pakistan",
+        "n": 346
+      },
+      {
+        "split": "test",
+        "role": "tomato_other_condition",
+        "source": "plantvillage",
+        "n": 208
+      },
+      {
+        "split": "test",
+        "role": "tomato_supported",
+        "source": "plantvillage",
+        "n": 298
+      },
+      {
+        "split": "train",
+        "role": "not_leaf",
+        "source": "caltech101",
+        "n": 521
+      },
+      {
+        "split": "train",
+        "role": "other_leaf",
+        "source": "plantdoc",
+        "n": 515
+      },
+      {
+        "split": "train",
+        "role": "other_leaf",
+        "source": "plantvillage",
+        "n": 737
+      },
+      {
+        "split": "train",
+        "role": "tomato_field",
+        "source": "plantdoc",
+        "n": 239
+      },
+      {
+        "split": "train",
+        "role": "tomato_field",
+        "source": "tomato_field",
+        "n": 108
+      },
+      {
+        "split": "train",
+        "role": "tomato_other_condition",
+        "source": "plantvillage",
+        "n": 346
+      },
+      {
+        "split": "train",
+        "role": "tomato_supported",
+        "source": "plantvillage",
+        "n": 392
+      },
+      {
+        "split": "val",
+        "role": "not_leaf",
+        "source": "caltech101",
+        "n": 220
+      },
+      {
+        "split": "val",
+        "role": "other_leaf",
+        "source": "plantdoc",
+        "n": 262
+      },
+      {
+        "split": "val",
+        "role": "other_leaf",
+        "source": "plantvillage",
+        "n": 363
+      },
+      {
+        "split": "val",
+        "role": "tomato_field",
+        "source": "plantdoc",
+        "n": 86
+      },
+      {
+        "split": "val",
+        "role": "tomato_field",
+        "source": "tomato_field",
+        "n": 83
+      },
+      {
+        "split": "val",
+        "role": "tomato_other_condition",
+        "source": "plantvillage",
+        "n": 117
+      },
+      {
+        "split": "val",
+        "role": "tomato_supported",
+        "source": "plantvillage",
+        "n": 295
+      }
+    ],
+    "crops_per_split": {
+      "test": {
+        "apple": 69,
+        "banana": 304,
+        "cherry": 124,
+        "corn": 70,
+        "flowering plants (not leaves)": 56,
+        "grape": 68,
+        "mango": 246,
+        "object": 232,
+        "orange": 11,
+        "pepper": 41,
+        "potato": 136,
+        "raspberry": 87,
+        "soybean": 87,
+        "squash": 17,
+        "strawberry": 32,
+        "tomato": 1337,
+        "unrelated photograph": 157
+      },
+      "val": {
+        "apple": 79,
+        "blueberry": 78,
+        "corn": 76,
+        "grape": 67,
+        "object": 146,
+        "orange": 9,
+        "peach": 117,
+        "pepper": 47,
+        "potato": 95,
+        "squash": 23,
+        "strawberry": 34,
+        "tomato": 581,
+        "unrelated photograph": 74
+      },
+      "train": {
+        "apple": 244,
+        "corn": 250,
+        "grape": 207,
+        "object": 366,
+        "orange": 32,
+        "pepper": 144,
+        "potato": 192,
+        "squash": 75,
+        "strawberry": 108,
+        "tomato": 1085,
+        "unrelated photograph": 155
+      }
+    },
+    "near_duplicates_removed": {
+      "mango_mld24/test": 74,
+      "tomato_field/test": 62,
+      "banana_lsd/test": 16,
+      "caltech101/test": 7,
+      "plantdoc/test": 10,
+      "plantvillage/test": 8,
+      "tomato_pakistan/test": 14,
+      "plantdoc/val": 42,
+      "plantvillage/val": 15,
+      "tomato_field/val": 21,
+      "caltech101/val": 12,
+      "plantdoc/train": 91,
+      "plantvillage/train": 36,
+      "tomato_field/train": 27,
+      "caltech101/train": 15
+    },
+    "sources": {
+      "plantvillage": {
+        "title": "PlantVillage (color images, published training list only)",
+        "licence": "CC BY-SA 3.0",
+        "url": "https://github.com/spMohanty/PlantVillage-Dataset"
+      },
+      "plantdoc": {
+        "title": "PlantDoc (Singh et al., 2020)",
+        "licence": "CC BY 4.0",
+        "url": "https://github.com/pratikkayal/PlantDoc-Dataset"
+      },
+      "tomato_field": {
+        "title": "Tomato leaf diseases (Mendeley Data 93h9p62kg4, v1)",
+        "licence": "CC BY 4.0",
+        "url": "https://data.mendeley.com/datasets/93h9p62kg4"
+      },
+      "tomato_pakistan": {
+        "title": "Tomato Leaf Disease Classification Dataset in Pakistan (Mendeley Data 3mbnb82mxd)",
+        "licence": "CC BY 4.0",
+        "url": "https://data.mendeley.com/datasets/3mbnb82mxd"
+      },
+      "banana_lsd": {
+        "title": "BananaLSD, OriginalSet only (Mendeley Data 9tb7k297ff, v1)",
+        "licence": "CC BY 4.0",
+        "url": "https://data.mendeley.com/datasets/9tb7k297ff"
+      },
+      "mango_mld24": {
+        "title": "MLD24 mango leaf disease (Mendeley Data 6dvpywm2m2, v1)",
+        "licence": "CC BY 4.0",
+        "url": "https://data.mendeley.com/datasets/6dvpywm2m2"
+      },
+      "caltech101": {
+        "title": "Caltech-101 (Li et al., 2022, CaltechDATA mzrjq-6wc02)",
+        "licence": "CC BY 4.0",
+        "url": "https://data.caltech.edu/records/mzrjq-6wc02"
+      }
+    },
+    "downloaded_bytes": 1445107743
+  },
+  "runtime_s": 1289.0
+}

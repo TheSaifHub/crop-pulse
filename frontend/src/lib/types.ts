@@ -81,8 +81,41 @@ export type Snapshot = {
   recent: Reading[];
 };
 
+export type ValidationState = "supported" | "unsupported_crop" | "invalid_image" | "poor_quality" | "unable_to_verify";
+export type Validation = {
+  state: ValidationState;
+  title: string;
+  message: string;
+  accepted: boolean;
+  stage: string;
+  reasons: string[];
+  instructions: string[];
+  measurements: Record<string, unknown>;
+  validator_version: string | null;
+  validation_ms: number | null;
+  checked_at: string | null;
+  original_result_preserved: boolean;
+};
+
+/** A photo that did not pass input validation. It has no disease fields at all. */
+export type RejectedScan = {
+  id: string;
+  kind: "rejected";
+  created_at: string;
+  plot_id: string;
+  origin: "upload" | "sample" | "camera";
+  image_url: string | null;
+  width: number | null;
+  height: number | null;
+  validation: Validation;
+  report_url: string;
+};
+export type AnyScan = Scan | RejectedScan;
+
 export type Scan = {
   id: string;
+  kind: "scan";
+  validation: Validation;
   created_at: string;
   plot_id: string;
   origin: "upload" | "sample" | "camera";

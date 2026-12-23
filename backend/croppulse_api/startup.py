@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 
 from . import scans as scan_svc
-from . import sensors, simulator
+from . import sensors, simulator, validation
 from .model_service import ModelService
 from .state import AppState, on_start
 
@@ -22,6 +22,11 @@ async def load_model(state: AppState) -> None:
     svc = ModelService(state.settings)
     state.extensions["model"] = svc
     await asyncio.to_thread(svc.load)
+
+
+@on_start
+async def check_stored_scans(state: AppState) -> None:
+    await asyncio.to_thread(validation.revalidate_scans, state)
 
 
 @on_start
