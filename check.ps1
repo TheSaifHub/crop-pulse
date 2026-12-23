@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Preflight checks before a demo: environment, model, labels, sample inference,
+  Preflight checks before a demo: environment, application database schema, model, labels, sample inference,
   stored-prediction reproducibility, Grad-CAM, metrics, offline UI assets and the
   full demo path (scan -> Grad-CAM -> alert -> comparison -> PDF), with outbound
   network blocked. Optional: -Tests also runs the pytest suite.

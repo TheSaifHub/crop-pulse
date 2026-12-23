@@ -9,13 +9,15 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import logging
 import os
 import shutil
 import socket
+import sqlite3
 import sys
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 GREEN, AMBER, RED, DIM, RESET = "\033[32m", "\033[33m", "\033[31m", "\033[2m", "\033[0m"
@@ -231,10 +233,61 @@ def check_frontend(rep: Report, root: Path) -> None:
         rep.add("PASS", "Offline assets", f"no external resources; {len(fonts)} bundled font files")
 
 
+def check_database(rep: Report, db_path: Path) -> None:
+    """Compare the real application database with the models, then rehearse start-up on a copy.
+
+    The real file is only opened read-only.
+    """
+    from .db import Base, SimPlot, make_engine, make_session_factory
+    from .migrations import connect_readonly, schema_diff
+
+    name = "Application database"
+    if not db_path.exists():
+        rep.add("PASS", name, f"{db_path} not created yet; the first start creates it")
+        return
+    tmp = Path(tempfile.mkdtemp(prefix="croppulse-dbcheck-"))
+    try:
+        copy = tmp / "copy.db"
+        with closing(connect_readonly(db_path)) as src, closing(sqlite3.connect(copy)) as dst:
+            integrity = src.execute("PRAGMA integrity_check").fetchone()[0]
+            if integrity != "ok":
+                rep.add("FAIL", name, f"{db_path}: integrity check: {integrity}")
+                return
+            diff = schema_diff(src, Base.metadata)
+            src.backup(dst)
+        if diff.incompatible:
+            rep.add("FAIL", name, f"{db_path}: incompatible schema: {'; '.join(diff.incompatible)}")
+            return
+        db_log = logging.getLogger("croppulse.db")
+        db_log.disabled = True  # "Database upgraded" would be misleading for a throwaway copy
+        try:
+            engine = make_engine(copy)  # applies the same migration as a real start
+        finally:
+            db_log.disabled = False
+        try:
+            with make_session_factory(engine)() as s:
+                for mapper in Base.registry.mappers:
+                    s.query(mapper.class_).first()
+                s.merge(SimPlot(plot_id="preflight", scenario="normal", step=0, scenario_step=0, session=1))
+                s.flush()
+        finally:
+            engine.dispose()
+        if diff.pending:
+            rep.add("WARN", name, f"{db_path}: outdated schema, missing {', '.join(diff.pending)}; upgrade rehearsed on a "
+                    "copy, and the next start backs up and upgrades the real file")
+        else:
+            rep.add("PASS", name, f"{db_path}: all {len(Base.metadata.tables)} tables match the models")
+    except Exception as exc:  # noqa: BLE001
+        rep.add("FAIL", name, f"{db_path}: {type(exc).__name__}: {exc}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def check_server(rep: Report, root: Path, art: Path) -> None:
     """Start the real app in-process on a scratch data folder and exercise the demo path."""
     tmp = Path(tempfile.mkdtemp(prefix="croppulse-check-"))
-    env_backup = {k: os.environ.get(k) for k in ("CROPPULSE_DATA_DIR", "CROPPULSE_ARTIFACTS", "CROPPULSE_SIMULATOR")}
+    env_backup = {k: os.environ.get(k) for k in ("CROPPULSE_DATA_DIR", "CROPPULSE_ARTIFACTS", "CROPPULSE_SIMULATOR", "CROPPULSE_DB")}
+    os.environ.pop("CROPPULSE_DB", None)  # never exercise the demo path on the real database
     os.environ.update({"CROPPULSE_DATA_DIR": str(tmp), "CROPPULSE_ARTIFACTS": str(art), "CROPPULSE_SIMULATOR": "0"})
     try:
         from fastapi.testclient import TestClient
@@ -300,6 +353,7 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.perf_counter()
     with offline() as blocked:
         check_environment(rep, root)
+        check_database(rep, load_settings().db_path)
         pred = check_model(rep, art)
         if pred is not None:
             check_inference(rep, art, pred)

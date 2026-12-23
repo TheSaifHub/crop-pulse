@@ -27,6 +27,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
+from .migrations import migrate
+
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -185,7 +187,8 @@ class Comparison(Base):
 
 
 def make_engine(db_path: Path) -> Engine:
-    db_path.parent.mkdir(parents=True, exist_ok=True)
+    """Open the database, creating or upgrading its schema first (see ``migrations``)."""
+    migrate(db_path, Base.metadata)
     engine = create_engine(
         f"sqlite:///{db_path.as_posix()}",
         connect_args={"check_same_thread": False, "timeout": 15},
@@ -200,7 +203,6 @@ def make_engine(db_path: Path) -> Engine:
         cur.execute("PRAGMA synchronous=NORMAL")
         cur.close()
 
-    Base.metadata.create_all(engine)
     return engine
 
 

@@ -110,7 +110,7 @@ backend/croppulse_api/   FastAPI app: scans, telemetry, rules, simulator, recomm
 ml/croppulse_ml/         data download + leakage-safe splits, models, training, evaluation, Grad-CAM, research analyses
 frontend/                React + TypeScript + Vite + Recharts UI (built into frontend/dist, served by FastAPI)
 artifacts/<profile>/     manifest, demo tray, model JSON sidecars, evaluation results (checkpoints *.pt are not committed)
-data/                    image cache, SQLite database, uploads (never committed)
+data/                    image cache, SQLite database (+ backups/), uploads (never committed)
 docs/                    results sheet, model card, architecture, figures, screenshots, sample PDF
 tests/                   pytest (backend, ML, offline); frontend/tests has the Playwright suite
 ```

@@ -141,3 +141,11 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
   fine-tunes features[11–12] with frozen BatchNorm (separate backbone LR), separate artifacts folder and model card
   (`docs/model-card-full.md`), research on official_test. `tests/ml/test_full_profile.py` runs one fine-tune step on
   synthetic data and proves only the last blocks and head change and BN statistics stay frozen. Full training not executed.
+
+### Fix — schema migrations (2026-12-23, verified)
+- `demo.ps1` crashed with `no such column: sim_plots.scenario_step`: `data/croppulse.db` was created by the Phase 0 schema,
+  Phase 5 added the column to the model, and `create_all()` never alters existing tables.
+- `croppulse_api/migrations.py` runs whenever the database is opened (server and reset), before the simulator: compares the live
+  schema with the models, makes a verified backup in `data/backups/`, applies additive changes in one transaction, refuses anything unsafe.
+- `check.ps1` now checks the real application database (read-only) and rehearses the upgrade on a copy.
+- New required columns need a plain default in the model; `tests/backend/test_migrations.py` upgrades a frozen Phase 0 schema.
