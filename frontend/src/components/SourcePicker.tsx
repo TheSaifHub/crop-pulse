@@ -29,7 +29,7 @@ export function SourcePicker({
         </div>
         <div className="row picker-actions">
           <button className="btn small" onClick={() => fileRef.current?.click()} disabled={busy}>
-            <ImageUp size={15} aria-hidden="true" /> Upload JPG/PNG
+            <ImageUp size={15} aria-hidden="true" /> Upload photo
           </button>
           {coarse && (
             <button className="btn small" onClick={() => camRef.current?.click()} disabled={busy}>

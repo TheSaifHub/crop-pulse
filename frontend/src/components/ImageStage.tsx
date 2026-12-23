@@ -30,10 +30,10 @@ export function ImageStage({ scan, mode, opacity }: { scan: Scan; mode: StageMod
           <svg viewBox={`${x0} ${y0} ${side} ${side}`} className="stage-svg" role="img" aria-label="Model view of the leaf photo">
             <image href={scan.image_url} x={0} y={0} width={scan.width} height={scan.height} preserveAspectRatio="none" />
           </svg>
-          <figcaption>Model view (photo)</figcaption>
+          <figcaption>Original leaf</figcaption>
         </figure>
         <figure>
-          <svg viewBox={`${x0} ${y0} ${side} ${side}`} className="stage-svg" role="img" aria-label="Model view with attention overlay">
+          <svg viewBox={`${x0} ${y0} ${side} ${side}`} className="stage-svg" role="img" aria-label={`Model view with Grad-CAM overlay for ${cam.target_label}`}>
             <image href={scan.image_url} x={0} y={0} width={scan.width} height={scan.height} preserveAspectRatio="none" />
             <image href={cam.heatmap_url} x={x0} y={y0} width={side} height={side} preserveAspectRatio="none"
               className="cam-layer" style={{ opacity: shown ? opacity : 0 }} />
@@ -60,7 +60,7 @@ export function ImageStage({ scan, mode, opacity }: { scan: Scan; mode: StageMod
               <rect x={x0} y={y0} width={side} height={side} fill="black" />
             </mask>
           </defs>
-          <rect x={0} y={0} width={scan.width} height={scan.height} fill="rgba(246,243,234,0.62)" mask={`url(#${maskId})`} />
+          <rect x={0} y={0} width={scan.width} height={scan.height} fill="rgba(243,245,241,0.62)" mask={`url(#${maskId})`} />
           <rect x={x0} y={y0} width={side} height={side} fill="none" stroke="#1c3326" strokeWidth={Math.max(2, side / 160)}
             strokeDasharray={`${side / 40} ${side / 60}`} vectorEffect="non-scaling-stroke" />
         </>

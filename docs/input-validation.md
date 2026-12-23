@@ -142,6 +142,18 @@ Banana, mango, cherry, raspberry and soybean appear only in the test split; blue
 
 The first build was scored on the test images before this one. It exposed three faults: 304 PlantDoc files were skipped because of characters Windows cannot store in file names; the threshold search ignored two rejections the server applies; and field tomato photos in an unfamiliar style were accepted too often (47 of 216 from one source). The fixes were made in the data and the validation objective, not by choosing thresholds on test images. Because those results were seen, a new field dataset (`tomato_pakistan`) was added as a source nobody had scored before. The other test figures are independent of fitting but not of this one revision.
 
+## Tested and not adopted: leaf cropping and background removal
+
+Colour-based leaf segmentation was tried as a way to make field photos usable, on validation images only. The pass mark was fixed beforehand: accuracy on accepted field photos with a 95% lower bound of at least 80%, and no more unsupported images accepted.
+
+| Preprocessing | Field photos accepted | Correct disease among those | Supported leaves accepted | Unsupported accepted | Adopted |
+|---|---|---|---|---|---|
+| Current | 1/169 | 1/1 | 142/150 | 74 | In use |
+| Leaf crop | 2/169 | 1/2 | 136/150 | 74 | No |
+| Leaf crop plain background | 8/169 | 0/8 | 63/150 | 53 | No |
+
+Replacing the background made wrong answers more confident and rejected many genuine leaves. The pipeline was left unchanged.
+
 ## Limitations
 
 - Some unsupported photos are still accepted, and some valid leaves are rejected. The rates above apply to these datasets, not to every camera or crop.

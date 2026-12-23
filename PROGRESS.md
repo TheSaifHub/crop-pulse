@@ -163,3 +163,12 @@ Academic title: *Development of an IoT and AI-Based Precision Agriculture System
 - Rejected photos expose no disease output in API, scan, compare, history or PDF (tested, including scans made before validation existed).
 - Plot selection: one selected plot with one pinned scan per plot; header, scan, compare, history and scenario controls agree.
 - Verification: pytest 106 passed; Playwright 33 passed (3 viewports); check.ps1 17/17 offline.
+
+### Presentation build (2026-12-23, verified)
+- Checkpoint before this work: tag `presentation-checkpoint` (140bcc8).
+- Interface redesign: forest sidebar, charts with axes, latest leaf result on Overview, larger photo, score ring, four-step input check,
+  numbered recommendations, original beside Grad-CAM, plain-language rejection reasons, headline figures on Evaluation.
+- Leaf cropping and background removal tested on validation photos and **not adopted** (field photos accepted: 2/169 with 1 correct; 8/169 with
+  0 correct). Validator, thresholds, disease model and database unchanged. Code: `validator/preprocess_study.py`; results: `docs/input-validation.md`.
+- `demo-images/` (licensed, attributed) and a step-by-step guide in `DEMO.md`. New `presentation.spec.ts` covers all eight tray leaves and the uploads.
+- Verification: pytest 106 passed; Playwright 48 passed (3 viewports); check.ps1 17/17 offline.

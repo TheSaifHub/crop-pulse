@@ -8,8 +8,8 @@ import type { EvalResults } from "../pages/Evaluation";
 
 const SERIES: Record<string, string> = { mobilenet_v3_small: "#2E7D4F", simple_cnn: "#7A5BB5" };
 const SHORT: Record<string, string> = { mobilenet_v3_small: "MobileNetV3-Small", simple_cnn: "Compact CNN" };
-const AXIS = { fontSize: 11, fill: "#7b877e" };
-const TIP = { borderRadius: 10, border: "1px solid #e3ddcf", fontSize: 12, padding: "6px 10px" };
+const AXIS = { fontSize: 11, fill: "#647168" };
+const TIP = { borderRadius: 10, border: "1px solid #dfe5de", fontSize: 12, padding: "6px 10px" };
 
 type CI = { point: number; lo: number; hi: number };
 type Research = {
@@ -134,10 +134,10 @@ function RiskCoverage({ res, order }: { res: Research; order: string[] }) {
         <div style={{ height: 250 }} role="img" aria-label="Line chart: error among accepted images versus coverage, for each model">
           <ResponsiveContainer>
             <LineChart data={data} margin={{ top: 8, right: 14, bottom: 14, left: -8 }}>
-              <CartesianGrid vertical={false} stroke="#ebe6da" />
+              <CartesianGrid vertical={false} stroke="#e8ece7" />
               <XAxis dataKey="coverage" type="number" domain={[0, 1]} ticks={[0, 0.2, 0.4, 0.6, 0.8, 1]} tickFormatter={(v: number) => `${v * 100}%`}
-                tick={AXIS} axisLine={{ stroke: "#d3cbb8" }} tickLine={false}
-                label={{ value: "Coverage (decided without a person)", position: "insideBottom", offset: -8, fontSize: 11, fill: "#7b877e" }} />
+                tick={AXIS} axisLine={{ stroke: "#c5cfc6" }} tickLine={false}
+                label={{ value: "Coverage (decided without a person)", position: "insideBottom", offset: -8, fontSize: 11, fill: "#647168" }} />
               <YAxis domain={[0, yMax]} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} tick={AXIS} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={TIP} labelFormatter={(c: number) => `Coverage ${(c * 100).toFixed(0)}%`}
                 formatter={(v: number, k: string) => [`${(v * 100).toFixed(1)}% error`, SHORT[k] ?? k]} />
@@ -145,7 +145,7 @@ function RiskCoverage({ res, order }: { res: Research; order: string[] }) {
               {order.map((a) => <Line key={a} dataKey={a} type="stepAfter" stroke={SERIES[a]} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />)}
               {order.map((a) => {
                 const s = res.risk_coverage[a].served_threshold;
-                return <ReferenceDot key={a} x={s.coverage} y={s.accepted_error} r={5} fill={SERIES[a]} stroke="#fffdf8" strokeWidth={2} ifOverflow="visible" />;
+                return <ReferenceDot key={a} x={s.coverage} y={s.accepted_error} r={5} fill={SERIES[a]} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />;
               })}
             </LineChart>
           </ResponsiveContainer>
@@ -185,17 +185,17 @@ function Calibration({ res, order }: { res: Research; order: string[] }) {
         <div style={{ height: 210 }} role="img" aria-label={`Reliability diagram for ${SHORT[arch]}`}>
           <ResponsiveContainer>
             <ComposedChart data={data} margin={{ top: 8, right: 14, bottom: 14, left: -8 }}>
-              <CartesianGrid stroke="#ebe6da" />
-              <XAxis dataKey="confidence" type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={AXIS} tickLine={false} axisLine={{ stroke: "#d3cbb8" }}
-                label={{ value: "Mean top score in bin", position: "insideBottom", offset: -8, fontSize: 11, fill: "#7b877e" }} />
+              <CartesianGrid stroke="#e8ece7" />
+              <XAxis dataKey="confidence" type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={AXIS} tickLine={false} axisLine={{ stroke: "#c5cfc6" }}
+                label={{ value: "Mean top score in bin", position: "insideBottom", offset: -8, fontSize: 11, fill: "#647168" }} />
               <YAxis dataKey="accuracy" type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={AXIS} axisLine={false} tickLine={false} />
               <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="#b9b09b" strokeDasharray="4 4" ifOverflow="visible"
-                label={{ value: "perfectly calibrated", position: "insideTopLeft", fontSize: 10.5, fill: "#7b877e" }} />
+                label={{ value: "perfectly calibrated", position: "insideTopLeft", fontSize: 10.5, fill: "#647168" }} />
               <Tooltip contentStyle={TIP} cursor={false}
                 formatter={(v: number, k: string) => [k === "count" ? v : v.toFixed(3), k === "accuracy" ? "Accuracy" : k === "confidence" ? "Mean score" : "Images"]}
                 labelFormatter={() => ""} />
               <ZAxis dataKey="count" type="number" range={[24, 420]} name="Images" />
-              <Scatter dataKey="accuracy" fill={SERIES[arch]} fillOpacity={0.75} stroke="#fffdf8" strokeWidth={1.5} isAnimationActive={false} />
+              <Scatter dataKey="accuracy" fill={SERIES[arch]} fillOpacity={0.75} stroke="#ffffff" strokeWidth={1.5} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -226,8 +226,8 @@ function Robustness({ res, order }: { res: Research; order: string[] }) {
         <div style={{ height: 300 }} role="img" aria-label="Grouped bar chart of macro F1 per perturbation for each model">
           <ResponsiveContainer>
             <BarChart data={data} layout="vertical" margin={{ top: 0, right: 14, bottom: 0, left: 4 }} barGap={2} barCategoryGap="22%">
-              <CartesianGrid horizontal={false} stroke="#ebe6da" />
-              <XAxis type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={AXIS} axisLine={{ stroke: "#d3cbb8" }} tickLine={false} />
+              <CartesianGrid horizontal={false} stroke="#e8ece7" />
+              <XAxis type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={AXIS} axisLine={{ stroke: "#c5cfc6" }} tickLine={false} />
               <YAxis type="category" dataKey="condition" width={128} tick={{ ...AXIS, fill: "#4b5d51" }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={TIP} cursor={{ fill: "rgba(28,51,38,0.05)" }}
                 formatter={(v: number, k: string, p: { payload?: Record<string, number> }) =>

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ScanLine } from "lucide-react";
 import { getJSON } from "../lib/api";
 import { useApp } from "../lib/context";
+import { useScan } from "../lib/hooks";
 import { useAge, usePlots } from "../lib/live";
 import type { Reading } from "../lib/types";
 import { MetricCard } from "../components/MetricCard";
@@ -11,8 +12,9 @@ import { ScenarioControl } from "../components/ScenarioControl";
 import { ResetSession } from "../components/ResetSession";
 import { LevelChip } from "../components/Recommendation";
 import { FreshnessChip, freshnessOf } from "../components/Freshness";
-import { SourceBadge } from "../components/StatusChips";
-import { fmtTime } from "../lib/format";
+import { ReviewChip, SourceBadge } from "../components/StatusChips";
+import { ScoreBars } from "../components/ScoreBars";
+import { fmtDateTime, fmtTime } from "../lib/format";
 
 export function useReadings(plotId: string) {
   return useQuery({
@@ -71,9 +73,9 @@ export default function OverviewPage() {
       <p className="tiny faint rules-note">{plots.data.rules_note} New simulated reading every {plots.data.interval_s} s; data is marked stale after {plots.data.stale_after_s} s without one.</p>
 
       <div className="overview-grid">
-        <AlertsPanel />
+        <LatestScan scanId={plot.latest_scan?.id} plotName={plot.name} />
         <section className="card" aria-label="Inspection queue">
-          <div className="card-head"><h2>Inspection queue</h2><span className="spacer" /><span className="tiny faint">photo evidence + sensor rules</span></div>
+          <div className="card-head"><h2>Inspection queue</h2><span className="spacer" /><span className="tiny faint">photo + sensors</span></div>
           <div className="card-body queue">
             {queue.map((p) => (
               <button key={p.id} className={`queue-item ${p.id === plotId ? "current" : ""}`} onClick={() => setPlotId(p.id)}
@@ -89,13 +91,9 @@ export default function OverviewPage() {
                 </span>
               </button>
             ))}
-            {plot.latest_scan && (
-              <Link className="btn small ghost" to={`/scan/${plot.latest_scan.id}`}>
-                Latest scan in {plot.name}: {plot.latest_scan.predicted_label} <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            )}
           </div>
         </section>
+        <div className="overview-side">
         <section className="card card-pad" aria-label="Demo controls">
           <ScenarioControl plotId={plotId} />
           <p className="tiny faint" style={{ marginTop: 10 }}>
@@ -103,7 +101,38 @@ export default function OverviewPage() {
           </p>
           <div className="demo-reset"><ResetSession /></div>
         </section>
+          <AlertsPanel />
+        </div>
       </div>
     </div>
+  );
+}
+
+function LatestScan({ scanId, plotName }: { scanId?: string; plotName: string }) {
+  const scan = useScan(scanId);
+  const s = scan.data?.kind === "scan" ? scan.data : undefined;
+  return (
+    <section className="card" aria-label="Latest leaf scan">
+      <div className="card-head"><h2>Latest leaf result</h2><span className="spacer" />{s && <span className="tiny faint">{fmtDateTime(s.created_at)}</span>}</div>
+      <div className="card-body">
+        {s ? (
+          <div className="latest">
+            <Link to={`/scan/${s.id}`} className="latest-img" aria-label="Open the latest scan"><img src={s.image_url} alt={`Leaf photo from ${plotName}`} /></Link>
+            <div className="latest-body">
+              <span className="latest-label">{s.predicted_label}</span>
+              <ReviewChip status={s.review_status} threshold={s.review_threshold} />
+              <ScoreBars scores={s.scores.slice(0, 2)} compact />
+              <Link className="btn small" to={`/scan/${s.id}`}>Open result <ArrowRight size={14} aria-hidden="true" /></Link>
+            </div>
+          </div>
+        ) : scanId ? <div className="skeleton" style={{ height: 150 }} /> : (
+          <div className="latest-empty">
+            <ScanLine size={24} strokeWidth={1.6} aria-hidden="true" />
+            <p className="small muted">No verified leaf scan in {plotName} yet.</p>
+            <Link className="btn small" to="/scan">Go to Leaf scan</Link>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

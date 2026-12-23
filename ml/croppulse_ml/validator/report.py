@@ -108,6 +108,18 @@ def render(r: dict) -> str:
       "unfamiliar style were accepted too often (47 of 216 from one source). The fixes were made in the data and the validation objective, "
       "not by choosing thresholds on test images. Because those results were seen, a new field dataset (`tomato_pakistan`) was added as a "
       "source nobody had scored before. The other test figures are independent of fitting but not of this one revision.\n")
+    study_file = validator_dir(r["profile"]) / "preprocess_study.json"
+    if study_file.exists():
+        st = json.loads(study_file.read_text(encoding="utf-8"))["variants"]
+        w("## Tested and not adopted: leaf cropping and background removal\n")
+        w("Colour-based leaf segmentation was tried as a way to make field photos usable, on validation images only. The pass mark was fixed "
+          "beforehand: accuracy on accepted field photos with a 95% lower bound of at least 80%, and no more unsupported images accepted.\n")
+        w("| Preprocessing | Field photos accepted | Correct disease among those | Supported leaves accepted | Unsupported accepted | Adopted |\n|---|---|---|---|---|---|")
+        for k, v in st.items():
+            f, g = v["by_role"]["tomato_field"], v["by_role"]["tomato_supported"]
+            w(f"| {k.replace('_', ' ').capitalize()} | {f['accepted']}/{f['n']} | {f['correct']}/{f['accepted']} | {g['accepted']}/{g['n']} | "
+              f"{v['unsupported_accepted']} | {'In use' if k == 'current' else 'Yes' if v['adopt'] else 'No'} |")
+        w("\nReplacing the background made wrong answers more confident and rejected many genuine leaves. The pipeline was left unchanged.\n")
     w("## Limitations\n")
     for x in ("Some unsupported photos are still accepted, and some valid leaves are rejected. The rates above apply to these datasets, not to every camera or crop.",
               "A tomato leaf with a disease outside the four classes can pass and be given a wrong class. Expert confirmation remains necessary.",

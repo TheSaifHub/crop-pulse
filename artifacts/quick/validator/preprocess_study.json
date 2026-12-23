@@ -1,0 +1,164 @@
+{
+  "split": "val",
+  "rule": "Validation images only. Decision rule fixed before the first run: adopt a variant only if, on field photos it newly accepts, disease accuracy has a 95% lower bound of at least 80% (photos of unsupported conditions count as errors), and it accepts no more unsupported images than the current pipeline.",
+  "background_rgb": [
+    131,
+    128,
+    136
+  ],
+  "labels": [
+    "Healthy",
+    "Early blight",
+    "Late blight",
+    "Leaf mold"
+  ],
+  "variants": {
+    "current": {
+      "by_role": {
+        "tomato_field": {
+          "n": 169,
+          "accepted": 1,
+          "correct": 1,
+          "confident": 1,
+          "confident_correct": 1
+        },
+        "tomato_supported": {
+          "n": 150,
+          "accepted": 142,
+          "correct": 132,
+          "confident": 118,
+          "confident_correct": 116
+        },
+        "tomato_other_condition": {
+          "n": 117,
+          "accepted": 57,
+          "correct": 0,
+          "confident": 26,
+          "confident_correct": 0
+        },
+        "other_leaf": {
+          "n": 260,
+          "accepted": 17,
+          "correct": 0,
+          "confident": 9,
+          "confident_correct": 0
+        },
+        "not_leaf": {
+          "n": 90,
+          "accepted": 0,
+          "correct": 0,
+          "confident": 0,
+          "confident_correct": 0
+        }
+      },
+      "field_accuracy_ci95": [
+        0.207,
+        1.0
+      ],
+      "field_accuracy_if_all_scored": [
+        22,
+        62
+      ],
+      "unsupported_accepted": 74,
+      "adopt": false
+    },
+    "leaf_crop": {
+      "by_role": {
+        "tomato_field": {
+          "n": 169,
+          "accepted": 2,
+          "correct": 1,
+          "confident": 0,
+          "confident_correct": 0
+        },
+        "tomato_supported": {
+          "n": 150,
+          "accepted": 136,
+          "correct": 126,
+          "confident": 115,
+          "confident_correct": 112
+        },
+        "tomato_other_condition": {
+          "n": 117,
+          "accepted": 61,
+          "correct": 0,
+          "confident": 31,
+          "confident_correct": 0
+        },
+        "other_leaf": {
+          "n": 260,
+          "accepted": 13,
+          "correct": 0,
+          "confident": 6,
+          "confident_correct": 0
+        },
+        "not_leaf": {
+          "n": 90,
+          "accepted": 0,
+          "correct": 0,
+          "confident": 0,
+          "confident_correct": 0
+        }
+      },
+      "field_accuracy_ci95": [
+        0.095,
+        0.905
+      ],
+      "field_accuracy_if_all_scored": [
+        18,
+        62
+      ],
+      "unsupported_accepted": 74,
+      "adopt": false
+    },
+    "leaf_crop_plain_background": {
+      "by_role": {
+        "tomato_field": {
+          "n": 169,
+          "accepted": 8,
+          "correct": 0,
+          "confident": 6,
+          "confident_correct": 0
+        },
+        "tomato_supported": {
+          "n": 150,
+          "accepted": 63,
+          "correct": 47,
+          "confident": 41,
+          "confident_correct": 38
+        },
+        "tomato_other_condition": {
+          "n": 117,
+          "accepted": 48,
+          "correct": 0,
+          "confident": 21,
+          "confident_correct": 0
+        },
+        "other_leaf": {
+          "n": 260,
+          "accepted": 5,
+          "correct": 0,
+          "confident": 2,
+          "confident_correct": 0
+        },
+        "not_leaf": {
+          "n": 90,
+          "accepted": 0,
+          "correct": 0,
+          "confident": 0,
+          "confident_correct": 0
+        }
+      },
+      "field_accuracy_ci95": [
+        0.0,
+        0.324
+      ],
+      "field_accuracy_if_all_scored": [
+        12,
+        62
+      ],
+      "unsupported_accepted": 53,
+      "adopt": false
+    }
+  }
+}

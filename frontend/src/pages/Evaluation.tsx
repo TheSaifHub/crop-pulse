@@ -82,6 +82,8 @@ function EvalBody({ r }: { r: EvalResults }) {
         </p>
       </section>
 
+      <Headline r={r} arch={served} split={split} />
+
       <section className="card">
         <div className="card-head"><h2>Model comparison</h2><span className="spacer" />
           <span className="tiny faint">Same {sd.n} test images · batch size 1 · CPU</span></div>
@@ -180,9 +182,29 @@ function EvalBody({ r }: { r: EvalResults }) {
   );
 }
 
+/** The served model's measured headline figures. Nothing here is typed in; it all comes from the results file. */
+function Headline({ r, arch, split }: { r: EvalResults; arch: string; split: string }) {
+  const s = r.models![arch].splits[split];
+  const v = r.validator;
+  const tiles: [string, string, string][] = [
+    ["Accuracy", fmtPct(s.metrics.accuracy), `${r.models![arch].display_name}, ${r.splits![split].n} photos`],
+    ["Macro F1", fmtScore(s.metrics.macro_f1), "Average over the four classes"],
+    ["Decided without review", fmtPct(s.selective.coverage), s.selective.accepted_error == null ? "" : `${fmtPct(s.selective.accepted_error)} error on these`],
+  ];
+  if (v?.false_acceptance.all_unsupported.rate != null)
+    tiles.push(["Unsupported photos stopped", fmtPct(1 - v.false_acceptance.all_unsupported.rate), `${v.false_acceptance.all_unsupported.n} photos of other plants, objects and scenes`]);
+  return (
+    <section className="tiles" aria-label="Headline results">
+      {tiles.map(([k, val, note]) => (
+        <div className="card tile" key={k}><span className="tile-k">{k}</span><span className="tile-v">{val}</span><span className="tiny faint">{note}</span></div>
+      ))}
+    </section>
+  );
+}
+
 function cellColor(v: number) {
   // single-hue sequential ramp (green), light -> dark
-  const stops = ["#f3f1ea", "#dcebdf", "#b5d6bf", "#7fb895", "#4b9468", "#2e7d4f", "#1f5c39"];
+  const stops = ["#f0f3ef", "#dcebdf", "#b5d6bf", "#7fb895", "#4b9468", "#2e7d4f", "#1f5c39"];
   return stops[Math.min(stops.length - 1, Math.round(v * (stops.length - 1)))];
 }
 
@@ -280,11 +302,11 @@ function PerClassChart({ r, archs, split }: { r: EvalResults; archs: string[]; s
     <div style={{ height: 250 }} role="img" aria-label="Grouped bar chart of F1 per class for each model">
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -18 }} barGap={2} barCategoryGap="22%">
-          <CartesianGrid vertical={false} stroke="#ebe6da" />
-          <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#4b5d51" }} axisLine={{ stroke: "#d3cbb8" }} tickLine={false} />
-          <YAxis domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={{ fontSize: 11, fill: "#7b877e" }} axisLine={false} tickLine={false} />
+          <CartesianGrid vertical={false} stroke="#e8ece7" />
+          <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#4b5d51" }} axisLine={{ stroke: "#c5cfc6" }} tickLine={false} />
+          <YAxis domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={{ fontSize: 11, fill: "#647168" }} axisLine={false} tickLine={false} />
           <Tooltip cursor={{ fill: "rgba(28,51,38,0.05)" }} formatter={(v: number, k: string) => [v.toFixed(3), SHORT[k] ?? k]}
-            contentStyle={{ borderRadius: 10, border: "1px solid #e3ddcf", fontSize: 12 }} />
+            contentStyle={{ borderRadius: 10, border: "1px solid #dfe5de", fontSize: 12 }} />
           <Legend formatter={(k: string) => <span style={{ color: "#4b5d51", fontSize: 12 }}>{SHORT[k] ?? k}</span>} iconType="circle" iconSize={8} />
           {archs.map((a) => <Bar key={a} dataKey={a} fill={SERIES[a]} radius={[4, 4, 0, 0]} maxBarSize={26} />)}
         </BarChart>
@@ -307,11 +329,11 @@ function HistoryChart({ r, archs }: { r: EvalResults; archs: string[] }) {
     <div style={{ height: 220 }} role="img" aria-label="Line chart of validation macro F1 by epoch for each model">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
-          <CartesianGrid vertical={false} stroke="#ebe6da" />
-          <XAxis dataKey="epoch" tick={{ fontSize: 11, fill: "#7b877e" }} tickLine={false} axisLine={{ stroke: "#d3cbb8" }} />
-          <YAxis domain={[0.4, 1]} ticks={[0.4, 0.6, 0.8, 1]} tickFormatter={(v: number) => v.toFixed(1)} tick={{ fontSize: 11, fill: "#7b877e" }} axisLine={false} tickLine={false} />
+          <CartesianGrid vertical={false} stroke="#e8ece7" />
+          <XAxis dataKey="epoch" tick={{ fontSize: 11, fill: "#647168" }} tickLine={false} axisLine={{ stroke: "#c5cfc6" }} />
+          <YAxis domain={[0.4, 1]} ticks={[0.4, 0.6, 0.8, 1]} tickFormatter={(v: number) => v.toFixed(1)} tick={{ fontSize: 11, fill: "#647168" }} axisLine={false} tickLine={false} />
           <Tooltip formatter={(v: number, k: string) => [v?.toFixed(3), SHORT[k] ?? k]} labelFormatter={(e) => `Epoch ${e}`}
-            contentStyle={{ borderRadius: 10, border: "1px solid #e3ddcf", fontSize: 12 }} />
+            contentStyle={{ borderRadius: 10, border: "1px solid #dfe5de", fontSize: 12 }} />
           <Legend formatter={(k: string) => <span style={{ color: "#4b5d51", fontSize: 12 }}>{SHORT[k] ?? k}</span>} iconType="plainline" />
           {archs.map((a) => <Line key={a} dataKey={a} stroke={SERIES[a]} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />)}
         </LineChart>

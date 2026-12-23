@@ -10,28 +10,33 @@ import { fmtDateTime, fmtMs, fmtScore } from "../lib/format";
 import { ImageStage, HeatLegend, PlainPhoto, type StageMode } from "../components/ImageStage";
 import { SourcePicker } from "../components/SourcePicker";
 import { ScoreBars } from "../components/ScoreBars";
+import { ScoreRing } from "../components/ScoreRing";
+import { CheckSteps } from "../components/CheckSteps";
 import { PilotChip, ReviewChip } from "../components/StatusChips";
 import { ValidationPanel } from "../components/ValidationResult";
 import { ModelSetup } from "../components/ModelSetup";
 import { useToast } from "../components/Toasts";
 
-export function nextAction(scan: Scan): { tone: "ok" | "warn"; title: string; text: string } {
+export function nextAction(scan: Scan): { tone: "ok" | "warn"; title: string; text: string; steps: string[] } {
   if (scan.review_status === "needs_review")
     return {
       tone: "warn",
-      title: "Model is unsure — review this leaf",
-      text: "Retake the photo (one leaf, filling the frame, plain background, even daylight) or ask an expert to look at the leaf itself.",
+      title: "Model is unsure: review this leaf",
+      text: `${scan.predicted_label} scored highest, but below the review threshold. Treat it as a lead, not a result.`,
+      steps: ["Retake the photo: one leaf, plain background, even daylight.", "Ask an expert to look at the leaf itself."],
     };
   if (scan.predicted_label === "Healthy")
     return {
       tone: "ok",
-      title: "No supported symptoms in this photo",
-      text: "None of the three supported diseases is indicated. Continue routine scouting; this photo says nothing about other leaves or other diseases.",
+      title: "No supported disease indicated",
+      text: "None of the three supported diseases is indicated in this photo.",
+      steps: ["Continue routine scouting.", "Check other leaves too: this photo says nothing about them or about other diseases."],
     };
   return {
     tone: "warn",
     title: `Inspect for ${scan.predicted_label.toLowerCase()}`,
-    text: "Inspect this leaf and neighbouring plants in person and seek expert confirmation before any treatment decision.",
+    text: "This is a screening result and needs confirmation.",
+    steps: ["Inspect this leaf and neighbouring plants in person.", "Seek expert confirmation before any treatment decision."],
   };
 }
 
@@ -101,7 +106,7 @@ export default function ScanPage() {
     mutationFn: (sid: string) => postJSON<Scan>(`/api/scans/${sid}/gradcam`),
     onSuccess: (s) => {
       qc.setQueryData(["scan", s.id], s);
-      setMode("attention");
+      setMode("split");
     },
     onError: (e: Error) => toast({ tone: "warn", title: "Attention map unavailable", body: e.message }),
   });
@@ -130,6 +135,14 @@ export default function ScanPage() {
 
   return (
     <div className="scan-layout">
+      <section className="card picker-card">
+        <SourcePicker
+          busy={busy}
+          activeSampleId={activeSample}
+          onSample={(sid) => { setActiveSample(sid); sampleMut.mutate(sid); }}
+          onFile={(file, origin) => { setActiveSample(null); uploadMut.mutate({ file, origin }); }}
+        />
+      </section>
       <section
         className={`card stage-card ${drag ? "drag" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
@@ -150,7 +163,7 @@ export default function ScanPage() {
                 </button>
                 <button aria-pressed={mode === "attention"} onClick={showAttention} disabled={camMut.isPending}>
                   {camMut.isPending ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
-                  {s.gradcam ? "Attention" : "Show model attention"}
+                  {s.gradcam ? "Attention" : camMut.isPending ? "Computing…" : "Show model attention"}
                 </button>
                 {s.gradcam && (
                   <button aria-pressed={mode === "split"} onClick={() => setMode("split")}>
@@ -173,7 +186,7 @@ export default function ScanPage() {
               ) : (
                 <>
                   <ScanLine size={30} strokeWidth={1.5} aria-hidden="true" />
-                  <p><strong>Choose a held-out leaf</strong> from the tray below, upload a JPG or PNG, or drop a photo here.</p>
+                  <p><strong>Choose a held-out leaf</strong> from the tray above, upload a JPG or PNG, or drop a photo here.</p>
                 </>
               )}
             </div>
@@ -197,24 +210,18 @@ export default function ScanPage() {
             <span>{s.gradcam.explanation}</span>
           </p>
         )}
+        {!rejected && (
+          <details className="tips">
+            <summary><Lightbulb size={14} aria-hidden="true" /> How to retake a poor photo</summary>
+            <ul>{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+          </details>
+        )}
       </section>
 
       <aside className="card result-card" aria-label="Model result">
         {s ? <ResultPanel scan={s} onReveal={() => revealMut.mutate(s.id)} revealing={revealMut.isPending} /> : rejected ? <ValidationPanel scan={rejected} /> : <ResultPlaceholder />}
       </aside>
 
-      <section className="card picker-card">
-        <SourcePicker
-          busy={busy}
-          activeSampleId={activeSample}
-          onSample={(sid) => { setActiveSample(sid); sampleMut.mutate(sid); }}
-          onFile={(file, origin) => { setActiveSample(null); uploadMut.mutate({ file, origin }); }}
-        />
-        <details className="tips">
-          <summary><Lightbulb size={14} aria-hidden="true" /> How to retake a poor photo</summary>
-          <ul>{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
-        </details>
-      </section>
     </div>
   );
 }
@@ -241,12 +248,14 @@ export function ResultPanel({ scan, onReveal, revealing, compact = false }: {
       <div className="result-top">
         <span className="upper">Predicted class</span>
         <div className="result-label-row">
-          <span className="result-label">{scan.predicted_label}</span>
-          <span className="result-score num" title="Top model score">{fmtScore(scan.top_score)}</span>
-        </div>
-        <div className="row wrap" style={{ gap: 6 }}>
-          <ReviewChip status={scan.review_status} threshold={scan.review_threshold} />
-          {scan.model.pilot && <PilotChip />}
+          <div className="col" style={{ gap: 10, minWidth: 0 }}>
+            <span className="result-label">{scan.predicted_label}</span>
+            <div className="row wrap" style={{ gap: 6 }}>
+              <ReviewChip status={scan.review_status} threshold={scan.review_threshold} />
+              {scan.model.pilot && <PilotChip />}
+            </div>
+          </div>
+          <ScoreRing score={scan.top_score} threshold={scan.review_threshold} review={scan.review_status === "needs_review"} />
         </div>
       </div>
 
@@ -259,12 +268,22 @@ export function ResultPanel({ scan, onReveal, revealing, compact = false }: {
       </div>
 
       {!compact && (
-        <div className={`notice ${action.tone}`}>
-          <ArrowRight size={16} aria-hidden="true" />
-          <div>
-            <strong>{action.title}</strong>
-            <div>{action.text}</div>
-          </div>
+        <div className={`advice ${action.tone}`}>
+          <span className="upper">Recommended next step</span>
+          <strong className="advice-title">{action.title}</strong>
+          <span className="small">{action.text}</span>
+          <ol className="steps">{action.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+        </div>
+      )}
+
+      {!compact && (
+        <div className="row wrap" style={{ gap: 8 }}>
+          <Link className="btn primary" to={`/compare/${scan.id}`}>
+            Compare conditions <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+          <a className="btn" href={scan.report_url} target="_blank" rel="noreferrer" title="One-page PDF report (opens in a new tab)">
+            <FileDown size={15} aria-hidden="true" /> PDF report
+          </a>
         </div>
       )}
 
@@ -289,23 +308,16 @@ export function ResultPanel({ scan, onReveal, revealing, compact = false }: {
       )}
 
       {!compact && (
+        <CheckSteps validation={scan.validation} />
+      )}
+
+      {!compact && (
         <dl className="kv result-meta">
           <dt>Model</dt><dd><span className="mono">{scan.model.version}</span></dd>
           <dt>Input check</dt><dd>{scan.validation.title}{scan.validation.validation_ms != null ? ` · ${fmtMs(scan.validation.validation_ms)}` : ""}</dd>
           <dt>Inference</dt><dd>{fmtMs(scan.inference_ms)} on CPU{scan.gradcam ? ` · Grad-CAM ${fmtMs(scan.gradcam.ms)}` : ""}</dd>
           <dt>Scanned</dt><dd>{fmtDateTime(scan.created_at)}</dd>
         </dl>
-      )}
-
-      {!compact && (
-        <div className="row wrap" style={{ gap: 8 }}>
-          <Link className="btn primary" to={`/compare/${scan.id}`}>
-            Compare conditions <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-          <a className="btn" href={scan.report_url} target="_blank" rel="noreferrer" title="One-page PDF report (opens in a new tab)">
-            <FileDown size={15} aria-hidden="true" /> PDF report
-          </a>
-        </div>
       )}
 
       {!compact && (

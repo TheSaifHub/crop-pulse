@@ -9,10 +9,33 @@
    .\demo.ps1 -Profile quick -Reset
    ```
 3. In the browser (opens automatically at http://127.0.0.1:8000): zoom 100%, window maximised (designed for 1366×768 and up).
-4. Confirm: top bar shows **Simulated sensors** and a green **Live** chip; Evaluation page shows the *Pilot results · quick profile* banner.
-5. Keep a backup ready: `docs/sample-report.pdf`, `docs/screenshots/` and `docs/results-quick.md` (open them if anything fails).
+4. Confirm: the Overview banner shows **Simulated sensors** and a green **Live** chip; Evaluation page shows the *Pilot results · quick profile* banner.
+5. Open the `demo-images` folder in File Explorer, ready for the upload part.
+6. Keep a backup ready: `docs/sample-report.pdf`, `docs/screenshots/` and `docs/results-quick.md` (open them if anything fails).
 
 If the port is busy: `.\demo.ps1 -Port 8010`. If the UI says *Model setup required*: run `.\prepare.ps1 -Profile quick` (the trained model is missing).
+
+## Full walkthrough (8–10 min)
+
+Use this when you have the time; the three-minute version below is the same story, shorter.
+
+| Step | Do this | You should see | Say |
+|---|---|---|---|
+| 1. Dashboard | Open **Overview**, Greenhouse A | Three live charts, latest leaf result, inspection queue | "One screen: current conditions, the last leaf result, and what to inspect first. Sensors are simulated and labelled." |
+| 2. Scan | **Scan a leaf** → sample **3** | *Late blight 0.993*, above the review threshold, four checks passed | "This leaf was held out from training. The photo passes four checks before any disease score is computed." |
+| 3. Reference | **Reveal reference label** | *Matches prediction* | "The label was hidden until now, so you saw the model answer first." |
+| 4. Grad-CAM | **Show model attention** | Original and heat map side by side | "Warm areas raised this score most. It is a coarse 7×7 map, not a map of damage." |
+| 5. Uncertainty | Sample **7** (or **2**) | *Needs review*, orange ring | "Here the top score is below the threshold, so the app asks for a person." |
+| 6. Wrong crop | **Upload photo** → `demo-images/1-banana-leaf.jpeg` | *Unsupported crop*, no disease result | "Without this check, the disease model calls this banana leaf Early blight with a score of 1.000. A classifier must pick one of its classes; the check stops it first." |
+| 7. Field photo | Upload `2-tomato-field-photo.jpg` | *Unable to verify*, Tomato passed, Photo style failed | "It recognises tomato, but the disease model is not reliable on field photos, so it does not guess." |
+| 8. Conditions | Sample **3** again → **Compare conditions** → *High humidity* | 1, 2, 3 readings, then an alert; advice changes, scores do not | "Same leaf, different conditions. Three readings in a row are needed, about 6 seconds." |
+| 9. Record | **Save comparison** → **Export PDF** | One-page PDF | "Both snapshots are frozen and exported." Then **Restore normal readings**. |
+| 10. History | **History** | Accepted and rejected photos, filters, PDFs | "Rejected photos are kept too, without a disease result." |
+| 11. Evaluation | **Evaluation** → an amber confusion cell | Headline figures, real mistakes, input-check table | "Every number is measured, including the weak ones." |
+
+**Limitation to raise yourself:** upload `4-known-limitation-septoria.jpg`. Septoria is not one of the four classes, yet the leaf passes and is called Leaf mold at 0.778, flagged *Needs review*. In testing about half of tomato leaves with unsupported diseases passed the checks.
+
+The three upload images were picked to show typical outcomes; they are not evidence of accuracy (`demo-images/README.md`).
 
 ## Three-minute demo script
 
@@ -20,7 +43,7 @@ If the port is busy: `.\demo.ps1 -Port 8010`. If the UI says *Model setup requir
 |---|---|---|
 | 0:00–0:20 | **Overview**, Greenhouse A | "CropPulse combines two kinds of evidence for one tomato plot: a photo of a leaf, and live temperature, humidity and soil readings. In this demo the sensors are simulated and labelled so everywhere; real devices post to the same API." |
 | 0:20–0:55 | **Scan a leaf** → pick a sample from the held-out tray | "The sample tray holds leaves the model never saw in training or selection. It predicts MobileNetV3-Small scores for four classes. If the top score is below a threshold fixed on validation data, it says *Needs review* rather than pretending to be sure." Point to the score bars and review chip. |
-| 0:55–1:20 | **Show model attention** | "Grad-CAM shows the coarse regions that raised this score — a 7×7 grid upsampled. It is not a map of damage or severity, and I never present it that way." Toggle *Side by side*. |
+| 0:55–1:20 | **Show model attention** | "Grad-CAM shows the coarse regions that raised this score — a 7×7 grid upsampled. It is not a map of damage or severity, and I never present it that way." It opens side by side with the original. |
 | 1:20–2:15 | **Compare conditions** → *High humidity* | "Same leaf, different conditions. The image scores are frozen. I switch the simulated greenhouse to high humidity. One reading above 85% is not an alert — a sensor blip or an open door could cause it — so the rule waits for three in a row." Wait for 1 of 3, 2 of 3, then the alert. "Now the recommendation changes: verify with a hygrometer, check ventilation — the scores have not moved." |
 | 2:15–2:35 | **Save comparison** → **Export PDF** | "Both timestamped snapshots and both recommendations are saved and exported to a one-page report, with simulated data marked." |
 | 2:35–3:00 | **Evaluation** → click an amber confusion cell | "Every number here is measured. Served model: MobileNetV3-Small, accuracy 0.942 and macro F1 0.942 on 208 held-out pilot images, with a 95% interval of [0.887, 0.980] because the sample is small. Clicking a cell opens the actual mistakes." End with *Restore normal readings*. |
@@ -66,7 +89,7 @@ No. Softmax scores are model outputs, not calibrated probabilities. I measured c
 It shows which regions at one convolutional layer increased the predicted class score — coarse (7×7 for MobileNet). It does not show lesion boundaries, damaged area or severity. A heuristic analysis found MobileNet puts 54% of attention on the leaf (ratio 1.64 to leaf area), while the compact CNN puts most attention off the leaf on 73% of images — a warning sign of background shortcuts in these lab photos.
 
 **7. Would this work on field photos?**
-Not without further work. PlantVillage photos are single leaves on a plain background. Field photos have clutter, multiple leaves, other diseases and other cameras. Robustness tests already show sensitivity to blur (macro F1 0.617 at blur radius 3). Evaluation on PlantDoc or own field photos is listed as future work.
+Not yet, and the app says so. PlantVillage photos are single leaves on a plain background. On 514 field photos of the four supported classes, the disease model would have been right on 32.9%, so the input check returns *Unable to verify* for almost all field photos (4 of 831 accepted). Field use needs field training data. Details: `docs/input-validation.md`.
 
 **8. Why three consecutive readings for an alert?**
 A single out-of-range reading can be a sensor glitch, a door opening or a watering event. Requiring three consecutive readings (6 s in the simulator, minutes with real devices) suppresses one-off spikes; three normal readings clear it. The thresholds (85% RH, 25% soil) are illustrative software settings that need local agronomic validation — I don't claim they are disease thresholds.
@@ -76,6 +99,12 @@ Every reading is stored with a `source`; simulated device ids use a reserved pre
 
 **10. How do sensor readings affect the disease prediction?**
 They don't, by design. The image model sees pixels only. Sensor rules feed a separate recommendation that combines both kinds of evidence into inspection steps — e.g. "inspect Greenhouse A first: the photo and the sensors both point here." Tests verify that scores and heatmaps are byte-identical before and after a scenario change. The system never recommends pesticides, doses or irrigation.
+
+**11. Why not just raise the confidence threshold to reject a banana leaf?**
+Because softmax confidence cannot see it: the banana leaf scored 1.000. Tuned to the same loss of valid leaves, softmax confidence still accepted 86.5% of unsupported test photos. The check in use, a crop classifier plus distance to the training photos, accepted 1.7%.
+
+**12. Could you remove the background so field photos work?**
+I tested it on validation photos, with the pass mark fixed beforehand. Cropping to the leaf got 2 of 169 field photos accepted, one of them classified correctly. Replacing the background got 8 accepted, all 8 wrong, and it rejected more than half of the genuine studio leaves. I did not adopt either. This used simple colour-based segmentation; a trained segmentation model might do better.
 
 ## Statistical honesty — say this if asked about significance
 
